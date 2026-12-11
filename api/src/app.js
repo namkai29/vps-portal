@@ -1,0 +1,15 @@
+'use strict';
+const express = require('express');
+const { khongTimThay, batLoi } = require('./middlewares/error.mw');
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '100kb' }));
+
+app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+app.use(khongTimThay);
+app.use(batLoi);
+
+module.exports = app;
