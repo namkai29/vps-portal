@@ -26,5 +26,15 @@ services:
     ports:
       - "127.0.0.1:4000:4000"
 
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:4000
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:3000:3000"
+
 volumes:
   db_data:
