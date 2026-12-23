@@ -5,9 +5,6 @@ const config = require('../src/config');
 
 const pool = mysql.createPool({
   ...config.db,
-  // Ma hoa duong truyen toi MySQL. Khong kiem chung chi vi may chu CSDL nam cung
-  // mot may, trong mang Docker rieng, khong di qua Internet.
-  ssl: { rejectUnauthorized: false },
   waitForConnections: true,
   connectionLimit: 10,
   decimalNumbers: false, // tien giu dang chuoi, tranh sai so dau phay dong

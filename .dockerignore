@@ -4,5 +4,3 @@
 **/npm-debug.log
 *.log
 .env
-.env.test
-api/test

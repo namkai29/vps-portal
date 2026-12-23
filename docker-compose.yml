@@ -11,7 +11,7 @@ services:
     volumes:
       - db_data:/var/lib/mysql
     ports:
-      # chi mo tren loopback: migration va test chay o may nay noi duoc, Internet thi khong
+      # chi mo tren loopback: noi duoc tu may nay de xem du lieu, Internet thi khong
       - "127.0.0.1:3306:3306"
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${DB_ROOT_PASSWORD}"]

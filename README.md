@@ -34,8 +34,8 @@ api/        Backend — Node 22 + Express 4 + MySQL
             src/middlewares   JWT, phân quyền, giới hạn lượt gọi, bắt lỗi
             src/jobs          việc nền: gia hạn, đình chỉ quá hạn, dọn máy lỗi
             db/mysql.js       kết nối MySQL: pool, query(), tx()
+            db/migrate.js     chạy các tệp .sql chưa chạy, ghi schema_migrations
             db/migrations     lược đồ cơ sở dữ liệu, đánh số tăng dần
-            test/             node --test + supertest
 web/        Frontend — Next.js 15 + React 18
             app/              trang (App Router)
             lib/api.js        một chỗ duy nhất gọi API, giữ access token
@@ -46,8 +46,8 @@ docker-compose.yml  ba thùng: web · api · db — hai thùng đầu chạy t�
 
 **Luật một chiều, không được phá:** `route → controller → service → model → MySQL`.
 Controller không viết SQL. Model không chứa luật nghiệp vụ. Chỉ `services/` được gọi
-`proxmox/`. Nhờ vậy mỗi luật nghiệp vụ nằm ở đúng một tệp và kiểm thử được mà không cần
-dựng máy chủ.
+`proxmox/`. Nhờ vậy mỗi luật nghiệp vụ nằm ở đúng một tệp: sửa chỗ nào biết chắc
+chỉ chỗ đó đổi.
 
 Giao diện gọi API qua đường `/api/*` của chính nó; `web/next.config.js` đẩy tiếp sang
 thùng `api`. Trình duyệt chỉ thấy một tên miền nên không cần mở CORS.
@@ -60,7 +60,6 @@ thùng `api`. Trình duyệt chỉ thấy một tên miền nên không cần m�
 | API | Node 22 + Express 4 |
 | Cơ sở dữ liệu | MySQL 8 (InnoDB, utf8mb4) |
 | Xác thực | JWT (access 15 phút) + refresh token thu hồi được, mật khẩu băm bcrypt |
-| Kiểm thử | `node --test` + supertest |
 | Đóng gói | Docker Compose (3 thùng) |
 | Triển khai | GitHub Actions → VPS, nginx + Let's Encrypt |
 
@@ -68,11 +67,11 @@ thùng `api`. Trình duyệt chỉ thấy một tên miền nên không cần m�
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Khung backend, `/healthz`, kiểm thử | Xong |
+| Khung backend, `/healthz` | Xong |
 | Khung frontend, đẩy `/api/*` sang backend | Xong |
 | Cấu trúc thư mục phân tầng | Xong (thư mục rỗng giữ bằng `.gitkeep`) |
 | Lớp truy cập CSDL: pool, giao dịch | Xong |
-| Lược đồ cơ sở dữ liệu (18 bảng) + migration | Chưa làm |
+| Lược đồ cơ sở dữ liệu (18 bảng) + migration | Xong |
 | Đăng ký, đăng nhập, đổi mật khẩu, thu hồi phiên | Chưa làm |
 | Danh mục gói/vùng/hệ điều hành, bảng giá | Chưa làm |
 | Đặt hàng, hoá đơn, ví, nạp tiền VietQR | Chưa làm |
@@ -97,11 +96,24 @@ curl -s localhost:3000/api/healthz    # {"ok":true}        — xuyên từ front
 curl -s -o /dev/null -w '%{http_code}\n' localhost:3000    # 200 — trang chủ
 ```
 
+Tạo bảng (lần đầu, và mỗi khi thêm tệp trong `api/db/migrations`):
+
+```bash
+docker compose exec api npm run migrate
+```
+
+Lệnh chạy **trong thùng** vì CSDL nằm sau tên `db` của mạng Docker, ngoài thùng không phân
+giải được tên đó. Thêm tệp `.sql` mới thì **dựng lại ảnh** trước đã
+(`docker compose build api`) — ảnh không gắn thư mục mã từ máy vào.
+
+Chạy lại bao nhiêu lần cũng được: `migrate.js` ghi tên tệp đã chạy vào bảng
+`schema_migrations` và bỏ qua những tệp có trong đó.
+
 Giao diện: <http://localhost:3000> · API: <http://localhost:4000>
 
 Cả ba cổng chỉ mở trên `127.0.0.1`, không phơi ra Internet; nginx đứng trước mới là cổng
-vào công khai. MySQL mở `127.0.0.1:3306` để migration và kiểm thử chạy ngay trên máy nối
-được; từ Internet vẫn không ai gọi tới.
+vào công khai. MySQL mở `127.0.0.1:3306` để nối vào xem dữ liệu ngay trên máy; từ Internet
+vẫn không ai gọi tới.
 
 Xem nhật ký và dừng:
 
@@ -109,33 +121,6 @@ Xem nhật ký và dừng:
 docker compose logs -f api
 docker compose down          # thêm -v nếu muốn xoá luôn dữ liệu MySQL
 ```
-
-## Kiểm thử
-
-```bash
-cd api && npm install && npm test
-```
-
-Chạy ngay trên máy, **không** chạy trong thùng: ảnh `api` cố tình không mang thư mục
-`test/` và không cài `devDependencies` (supertest) để ảnh chạy thật gọn nhất. GitHub
-Actions cũng chạy đúng hai lệnh này.
-
-`npm test` tự nạp biến môi trường bằng `node --env-file-if-exists`, lần lượt `.env` rồi
-`.env.test`, nên không cần `export` gì trước. `.env.test` **có** commit (không chứa bí
-mật) và chỉ ghi đè hai thứ: `DB_HOST=127.0.0.1` (ngoài mạng Docker không phân giải được
-tên `db`) và `DB_NAME=vps_portal_test` — kiểm thử dùng **cơ sở dữ liệu riêng**, không bao
-giờ đụng vào dữ liệu đang chạy. Tạo nó một lần:
-
-```bash
-docker compose exec db mysql -uroot -p -e \
-  "CREATE DATABASE IF NOT EXISTS vps_portal_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   GRANT ALL PRIVILEGES ON vps_portal_test.* TO 'vps'@'%'; FLUSH PRIVILEGES;"
-```
-
-Ba tầng: **service** (luật tính tiền, trừ ví, gia hạn — không cần máy chủ),
-**API** (phân quyền, chặn đơn trùng, chặn nạp trùng — cần MySQL thật trong Docker),
-**lớp Proxmox** (gọi đúng endpoint, hỏng ở nấc nào dọn đúng nấc đó — dùng Proxmox giả).
-Không một kiểm thử nào được gọi Proxmox thật.
 
 ## Biến môi trường
 
