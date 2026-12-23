@@ -5,9 +5,9 @@
   "type": "commonjs",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test",
-    "migrate": "node db/migrate.js",
-    "seed": "node db/seed-dev.js"
+    "test": "node --env-file-if-exists=../.env --env-file-if-exists=../.env.test --test",
+    "migrate": "node --env-file-if-exists=../.env db/migrate.js",
+    "seed": "node --env-file-if-exists=../.env db/seed-dev.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

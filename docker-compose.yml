@@ -10,6 +10,9 @@ services:
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     volumes:
       - db_data:/var/lib/mysql
+    ports:
+      # chi mo tren loopback: migration va test chay o may nay noi duoc, Internet thi khong
+      - "127.0.0.1:3306:3306"
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
       interval: 10s
@@ -17,9 +20,12 @@ services:
       retries: 12
 
   api:
-    build: ./api
+    build: .
+    image: vps-portal
     restart: unless-stopped
     env_file: .env
+    working_dir: /app/api
+    command: node src/server.js
     depends_on:
       db:
         condition: service_healthy
@@ -27,10 +33,13 @@ services:
       - "127.0.0.1:4000:4000"
 
   web:
-    build: ./web
+    build: .
+    image: vps-portal
     restart: unless-stopped
     environment:
       API_URL: http://api:4000
+    working_dir: /app/web
+    command: npm start
     depends_on:
       - api
     ports:

@@ -20,8 +20,9 @@ Internet ──HTTPS──► nginx (trên VPS đồ án)
                                    └──► Sinh ảnh mã VietQR (không gọi ngân hàng)
 ```
 
-Một VPS chạy cả ba thùng Docker. Backend và frontend là **hai thư mục, hai ảnh Docker
-riêng**, chỉ gặp nhau qua HTTP:
+Một VPS chạy cả ba thùng Docker. Backend và frontend là **hai thư mục riêng** nhưng dùng
+**chung một ảnh Docker** dựng từ `Dockerfile` ở gốc dự án — khác nhau ở lệnh chạy, không
+phải ở ảnh. Hai tiến trình chỉ gặp nhau qua HTTP:
 
 ```
 api/        Backend — Node 22 + Express 4 + MySQL
@@ -32,12 +33,14 @@ api/        Backend — Node 22 + Express 4 + MySQL
             src/proxmox       lớp DUY NHẤT gọi Proxmox, ghi nhật ký trước khi gọi
             src/middlewares   JWT, phân quyền, giới hạn lượt gọi, bắt lỗi
             src/jobs          việc nền: gia hạn, đình chỉ quá hạn, dọn máy lỗi
+            db/mysql.js       kết nối MySQL: pool, query(), tx()
             db/migrations     lược đồ cơ sở dữ liệu, đánh số tăng dần
             test/             node --test + supertest
 web/        Frontend — Next.js 15 + React 18
             app/              trang (App Router)
             lib/api.js        một chỗ duy nhất gọi API, giữ access token
-docker-compose.yml  ba thùng: web · api · db
+Dockerfile          một ảnh Docker cho cả dự án (cài api + web, dựng sẵn giao diện)
+docker-compose.yml  ba thùng: web · api · db — hai thùng đầu chạy từ cùng một ảnh
 .env.example        mẫu biến môi trường; bí mật thật nằm trong .env (không commit)
 ```
 
@@ -68,7 +71,8 @@ thùng `api`. Trình duyệt chỉ thấy một tên miền nên không cần m�
 | Khung backend, `/healthz`, kiểm thử | Xong |
 | Khung frontend, đẩy `/api/*` sang backend | Xong |
 | Cấu trúc thư mục phân tầng | Xong (thư mục rỗng giữ bằng `.gitkeep`) |
-| Lược đồ cơ sở dữ liệu (16 bảng) + migration | Chưa làm |
+| Lớp truy cập CSDL: pool, giao dịch | Xong |
+| Lược đồ cơ sở dữ liệu (18 bảng) + migration | Chưa làm |
 | Đăng ký, đăng nhập, đổi mật khẩu, thu hồi phiên | Chưa làm |
 | Danh mục gói/vùng/hệ điều hành, bảng giá | Chưa làm |
 | Đặt hàng, hoá đơn, ví, nạp tiền VietQR | Chưa làm |
@@ -95,8 +99,9 @@ curl -s -o /dev/null -w '%{http_code}\n' localhost:3000    # 200 — trang chủ
 
 Giao diện: <http://localhost:3000> · API: <http://localhost:4000>
 
-Cả hai cổng chỉ mở trên `127.0.0.1`, không phơi ra Internet; nginx đứng trước mới là cổng
-vào công khai. MySQL không mở cổng nào ra máy thật — chỉ thùng `api` gọi được.
+Cả ba cổng chỉ mở trên `127.0.0.1`, không phơi ra Internet; nginx đứng trước mới là cổng
+vào công khai. MySQL mở `127.0.0.1:3306` để migration và kiểm thử chạy ngay trên máy nối
+được; từ Internet vẫn không ai gọi tới.
 
 Xem nhật ký và dừng:
 
@@ -114,6 +119,18 @@ cd api && npm install && npm test
 Chạy ngay trên máy, **không** chạy trong thùng: ảnh `api` cố tình không mang thư mục
 `test/` và không cài `devDependencies` (supertest) để ảnh chạy thật gọn nhất. GitHub
 Actions cũng chạy đúng hai lệnh này.
+
+`npm test` tự nạp biến môi trường bằng `node --env-file-if-exists`, lần lượt `.env` rồi
+`.env.test`, nên không cần `export` gì trước. `.env.test` **có** commit (không chứa bí
+mật) và chỉ ghi đè hai thứ: `DB_HOST=127.0.0.1` (ngoài mạng Docker không phân giải được
+tên `db`) và `DB_NAME=vps_portal_test` — kiểm thử dùng **cơ sở dữ liệu riêng**, không bao
+giờ đụng vào dữ liệu đang chạy. Tạo nó một lần:
+
+```bash
+docker compose exec db mysql -uroot -p -e \
+  "CREATE DATABASE IF NOT EXISTS vps_portal_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   GRANT ALL PRIVILEGES ON vps_portal_test.* TO 'vps'@'%'; FLUSH PRIVILEGES;"
+```
 
 Ba tầng: **service** (luật tính tiền, trừ ví, gia hạn — không cần máy chủ),
 **API** (phân quyền, chặn đơn trùng, chặn nạp trùng — cần MySQL thật trong Docker),
