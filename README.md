@@ -74,7 +74,7 @@ thùng `api`. Trình duyệt chỉ thấy một tên miền nên không cần m�
 | Lớp truy cập CSDL: pool, giao dịch | Xong |
 | Lược đồ cơ sở dữ liệu (18 bảng) + migration | Xong |
 | Đăng ký, đăng nhập (JWT + bcrypt) | Xong |
-| Làm mới token, đăng xuất thu hồi phiên, đổi mật khẩu | Chưa làm |
+| Làm mới token, đăng xuất thu hồi phiên, đổi mật khẩu | Xong |
 | Giới hạn lượt gọi đường đăng nhập | Chưa làm |
 | Danh mục gói/vùng/hệ điều hành, bảng giá | Có dữ liệu thử (`npm run seed`); API và màn quản trị chưa làm |
 | Đặt hàng, hoá đơn, ví, nạp tiền VietQR | Chưa làm |
@@ -137,14 +137,29 @@ Chạy lại cũng không hỏng: danh mục khớp theo mã nên chỉ **cập 
 |---|---|---|
 | `POST /api/auth/register` | `email`, `password` (≥ 8 ký tự), `fullName`, `phone` (tuỳ chọn) | `201 {userId}` — tạo kèm ví 0 đ |
 | `POST /api/auth/login` | `email`, `password` | `200 {accessToken, refreshToken, user}` |
+| `POST /api/auth/refresh` | `refreshToken` | `200 {accessToken, refreshToken, user}` — cấp cặp token mới, **thu hồi token cũ** |
+| `POST /api/auth/logout` | `refreshToken` | `200 {revoked}` — chỉ thu hồi đúng phiên đang gửi lên |
+| `POST /api/auth/change-password` 🔒 | `oldPassword`, `newPassword` | `200 {revoked}` — số phiên bị đẩy ra |
+| `GET /api/auth/me` 🔒 | — | `200 {user}` |
 | `GET /healthz` · `GET /api/healthz` | — | `{"ok":true}` |
 
 Lỗi trả về `{ "error": "câu tiếng Việt" }` kèm mã HTTP: `400` dữ liệu sai · `401` sai email
 hoặc mật khẩu · `403` tài khoản bị khoá · `409` email đã dùng.
 
+🔒 = phải gửi kèm `Authorization: Bearer <accessToken>`; thiếu hoặc sai thì `401`.
+
 Access token sống 15 phút, ký HS256, ruột chỉ có `sub` và `role`. Refresh token sống 7 ngày
 và **chỉ có bản băm SHA-256 nằm trong CSDL** — đọc được cơ sở dữ liệu cũng không dựng lại
 được phiên của khách.
+
+**Xoay refresh token:** mỗi lần làm mới, token cũ bị thu hồi ngay trong cùng giao dịch với
+token mới. Dùng lại token cũ lần thứ hai bị từ chối `401`, nên token bị đánh cắp chỉ sống
+tới lần làm mới kế tiếp của chủ thật. Hai yêu cầu cùng đổi một token thì chỉ một bên được
+cấp phiên mới.
+
+**Đổi mật khẩu** bắt buộc nhập đúng mật khẩu cũ, mật khẩu mới phải khác mật khẩu cũ, và đổi
+xong thì **mọi phiên** của tài khoản bị thu hồi — kể cả máy vừa đổi, nên phải đăng nhập lại.
+Access token đã phát vẫn dùng được tới khi hết 15 phút.
 
 Giao diện: <http://localhost:3000> · API: <http://localhost:4000>
 

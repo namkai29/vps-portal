@@ -1,6 +1,7 @@
 'use strict';
 // Kiem dau vao, goi service, tra JSON. Khong viet SQL, khong chua luat nghiep vu.
 const authService = require('../services/auth.service');
+const userModel = require('../models/user.model');
 const { loi } = require('../middlewares/error.mw');
 
 const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -8,13 +9,18 @@ const RE_DIEN_THOAI = /^[0-9+][0-9 .-]{7,19}$/;
 
 // Gioi han do dai bam theo chinh cot trong CSDL: chan o day thi khong de MySQL cat bot
 // chuoi roi bao loi 500 kho hieu.
+function kiemMatKhau(mk, ten) {
+  if (typeof mk !== 'string' || mk.length < 8) return `${ten} phai tu 8 ky tu tro len`;
+  if (mk.length > 72) return `${ten} toi da 72 ky tu`;
+  return null;
+}
+
 function kiemDangKy(b) {
   if (!b || typeof b !== 'object') return 'Du lieu khong hop le';
   if (typeof b.email !== 'string' || !RE_EMAIL.test(b.email) || b.email.length > 190)
     return 'Email khong hop le';
-  if (typeof b.password !== 'string' || b.password.length < 8)
-    return 'Mat khau phai tu 8 ky tu tro len';
-  if (b.password.length > 72) return 'Mat khau toi da 72 ky tu';
+  const saiMk = kiemMatKhau(b.password, 'Mat khau');
+  if (saiMk) return saiMk;
   if (typeof b.fullName !== 'string' || b.fullName.trim().length < 2 ||
       b.fullName.trim().length > 150)
     return 'Ho ten phai tu 2 den 150 ky tu';
@@ -57,4 +63,56 @@ async function login(req, res, next) {
   }
 }
 
-module.exports = { register, login };
+async function refresh(req, res, next) {
+  try {
+    const b = req.body ?? {};
+    if (typeof b.refreshToken !== 'string') throw loi(400, 'Thieu refreshToken');
+    const kq = await authService.refresh({
+      refreshToken: b.refreshToken,
+      ip: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+    res.json(kq);
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function logout(req, res, next) {
+  try {
+    const kq = await authService.logout({ refreshToken: (req.body ?? {}).refreshToken });
+    res.json(kq);
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function changePassword(req, res, next) {
+  try {
+    const b = req.body ?? {};
+    if (typeof b.oldPassword !== 'string') throw loi(400, 'Thieu mat khau cu');
+    const sai = kiemMatKhau(b.newPassword, 'Mat khau moi');
+    if (sai) throw loi(400, sai);
+    const kq = await authService.changePassword({
+      userId: req.user.id,
+      oldPassword: b.oldPassword,
+      newPassword: b.newPassword,
+    });
+    res.json(kq);
+  } catch (e) {
+    next(e);
+  }
+}
+
+// Giao dien goi duong nay sau khi co token de biet minh la ai va con phien hay khong.
+async function me(req, res, next) {
+  try {
+    const u = await userModel.findById(req.user.id);
+    if (!u) throw loi(404, 'Khong thay tai khoan');
+    res.json({ user: authService.gonUser(u) });
+  } catch (e) {
+    next(e);
+  }
+}
+
+module.exports = { register, login, refresh, logout, changePassword, me };
