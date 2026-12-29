@@ -32,9 +32,22 @@ async function tx(viec) {
   }
 }
 
+/**
+ * Chon noi chay cau lenh. Khong truyen `conn` thi chay tren pool; dang o trong tx() thi
+ * truyen `conn` vao de cau lenh nam CUNG mot giao dich. Nho vay model khong phai viet
+ * hai ban SQL cho hai truong hop.
+ */
+function chay(conn) {
+  if (!conn) return query;
+  return async (sql, params = []) => {
+    const [rows] = await conn.execute(sql, params);
+    return rows;
+  };
+}
+
 /** Dong pool. Chi dung o cuoi bo kiem thu de tien trinh thoat duoc. */
 async function dong() {
   await pool.end();
 }
 
-module.exports = { pool, query, tx, dong };
+module.exports = { pool, query, chay, tx, dong };

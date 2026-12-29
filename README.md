@@ -33,7 +33,7 @@ api/        Backend — Node 22 + Express 4 + MySQL
             src/proxmox       lớp DUY NHẤT gọi Proxmox, ghi nhật ký trước khi gọi
             src/middlewares   JWT, phân quyền, giới hạn lượt gọi, bắt lỗi
             src/jobs          việc nền: gia hạn, đình chỉ quá hạn, dọn máy lỗi
-            db/mysql.js       kết nối MySQL: pool, query(), tx()
+            db/mysql.js       kết nối MySQL: pool, query(), chay(), tx()
             db/migrate.js     chạy các tệp .sql chưa chạy, ghi schema_migrations
             db/migrations     lược đồ cơ sở dữ liệu, đánh số tăng dần
             db/seed-dev.js    dữ liệu thử: danh mục bán hàng và tài khoản đăng nhập
@@ -73,7 +73,9 @@ thùng `api`. Trình duyệt chỉ thấy một tên miền nên không cần m�
 | Cấu trúc thư mục phân tầng | Xong (thư mục rỗng giữ bằng `.gitkeep`) |
 | Lớp truy cập CSDL: pool, giao dịch | Xong |
 | Lược đồ cơ sở dữ liệu (18 bảng) + migration | Xong |
-| Đăng ký, đăng nhập, đổi mật khẩu, thu hồi phiên | Chưa làm |
+| Đăng ký, đăng nhập (JWT + bcrypt) | Xong |
+| Làm mới token, đăng xuất thu hồi phiên, đổi mật khẩu | Chưa làm |
+| Giới hạn lượt gọi đường đăng nhập | Chưa làm |
 | Danh mục gói/vùng/hệ điều hành, bảng giá | Có dữ liệu thử (`npm run seed`); API và màn quản trị chưa làm |
 | Đặt hàng, hoá đơn, ví, nạp tiền VietQR | Chưa làm |
 | Lớp Proxmox và cấp phát máy ảo thật | Chưa làm |
@@ -128,6 +130,21 @@ Tài khoản khách có sẵn ví 500.000 đ (một bút toán `adjust`) để t
 Chạy lại cũng không hỏng: danh mục khớp theo mã nên chỉ **cập nhật** lại thông số ghi trong
 `seed-dev.js` — sửa giá trong tệp rồi chạy lại là bảng giá đổi theo. Tài khoản đã có thì
 **giữ nguyên**, seed không ghi đè mật khẩu đang dùng và không cộng thêm tiền vào ví.
+
+## Đường API
+
+| Đường | Vào | Ra |
+|---|---|---|
+| `POST /api/auth/register` | `email`, `password` (≥ 8 ký tự), `fullName`, `phone` (tuỳ chọn) | `201 {userId}` — tạo kèm ví 0 đ |
+| `POST /api/auth/login` | `email`, `password` | `200 {accessToken, refreshToken, user}` |
+| `GET /healthz` · `GET /api/healthz` | — | `{"ok":true}` |
+
+Lỗi trả về `{ "error": "câu tiếng Việt" }` kèm mã HTTP: `400` dữ liệu sai · `401` sai email
+hoặc mật khẩu · `403` tài khoản bị khoá · `409` email đã dùng.
+
+Access token sống 15 phút, ký HS256, ruột chỉ có `sub` và `role`. Refresh token sống 7 ngày
+và **chỉ có bản băm SHA-256 nằm trong CSDL** — đọc được cơ sở dữ liệu cũng không dựng lại
+được phiên của khách.
 
 Giao diện: <http://localhost:3000> · API: <http://localhost:4000>
 
