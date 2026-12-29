@@ -39,6 +39,7 @@ api/        Backend — Node 22 + Express 4 + MySQL
             db/seed-dev.js    dữ liệu thử: danh mục bán hàng và tài khoản đăng nhập
 web/        Frontend — Next.js 15 + React 18
             app/              trang (App Router)
+            app/dang-nhap/    trang dang nhap, noi thang API that
             lib/api.js        một chỗ duy nhất gọi API, giữ access token
 Dockerfile          một ảnh Docker cho cả dự án (cài api + web, dựng sẵn giao diện)
 docker-compose.yml  ba thùng: web · api · db — hai thùng đầu chạy từ cùng một ảnh
@@ -52,6 +53,15 @@ chỉ chỗ đó đổi.
 
 Giao diện gọi API qua đường `/api/*` của chính nó; `web/next.config.js` đẩy tiếp sang
 thùng `api`. Trình duyệt chỉ thấy một tên miền nên không cần mở CORS.
+
+`/dang-nhap` là trang **thật** đầu tiên: gọi `POST /api/auth/login`, lưu cặp token vào
+`localStorage` (khoá `vps_portal_phien`), rồi gọi ngay `GET /api/auth/me` để chứng minh
+token vừa nhận dùng được. Câu lỗi hiện trên màn hình lấy thẳng từ máy chủ, kể cả câu
+"Doi N giay" khi bị chặn quá nhiều lượt. Hình thức trang còn là **khung tạm** (style nội
+tuyến) — mặt tiền thật dựng ở giai đoạn 2 theo template; phần logic thì giữ nguyên.
+
+Hạn chế đã biết: token nằm trong `localStorage` nên dính XSS là mất token. Cách chắc hơn
+là cookie `httpOnly`; giai đoạn 1 chọn `localStorage` cho gọn, ghi lại đây để không quên.
 
 ## Nền công nghệ
 
@@ -76,11 +86,36 @@ thùng `api`. Trình duyệt chỉ thấy một tên miền nên không cần m�
 | Đăng ký, đăng nhập (JWT + bcrypt) | Xong |
 | Làm mới token, đăng xuất thu hồi phiên, đổi mật khẩu | Xong |
 | Giới hạn lượt gọi đường đăng nhập | Xong |
+| Trang `/dang-nhap` nối API thật (khung tạm) | Xong |
 | Danh mục gói/vùng/hệ điều hành, bảng giá | Có dữ liệu thử (`npm run seed`); API và màn quản trị chưa làm |
 | Đặt hàng, hoá đơn, ví, nạp tiền VietQR | Chưa làm |
 | Lớp Proxmox và cấp phát máy ảo thật | Chưa làm |
 | Giao diện mặt tiền, khu khách, khu quản trị | Chưa làm (chờ giao diện mẫu) |
 | GitHub Actions, HTTPS | Chưa làm |
+
+**Giai đoạn 1 (nền tảng + xác thực) khoá sổ ngày 29/12/2026** — số đo ở mục *Nghiệm thu
+giai đoạn 1* cuối tài liệu, các giai đoạn còn lại ở mục ngay dưới đây.
+
+## Lộ trình giai đoạn
+
+Sáu giai đoạn thi công, bám lộ trình 8 tuần trong hồ sơ thiết kế. Mỗi giai đoạn chỉ coi là
+xong khi **mốc kiểm được** chạy thật trên VPS đồ án.
+
+| GĐ | Tuần | Nội dung | Mốc kiểm được | Trạng thái |
+|---|---|---|---|---|
+| **1** | 1 | Nền tảng + xác thực: ba thùng Docker, 20 bảng + migration, JWT có thu hồi phiên, giới hạn lượt gọi, trang `/dang-nhap` nối API thật | `docker compose up` lên được, đăng nhập thật trên trình duyệt | **Xong 29/12/2026** — 75/75 phép đạt |
+| 2 | 2 | Mặt tiền và danh mục gói/vùng/hệ điều hành, màn quản trị danh mục, giao diện chuẩn theo template | Bảng giá hiện ra từ dữ liệu thật trong CSDL | Kế tiếp — chờ giao diện mẫu |
+| 3 | 3 | Đặt hàng sinh hoá đơn, chặn đơn trùng, ví và nạp tiền VietQR (quản trị xác nhận) | Trả xong một hoá đơn bằng tiền trong ví | Chưa làm |
+| 4 | 4-5 | Lớp `proxmox/` và cấp phát máy ảo thật: khoá `ip_pool`, cloud-init, dọn khi cấp phát hỏng | Máy ảo thật mọc ra trên node, SSH vào được | Chưa làm — chỗ dễ trượt tiến độ nhất |
+| 5 | 6 | Bật/tắt/cài lại, gia hạn, quá hạn thì đình chỉ, nhật ký thao tác, ticket hỗ trợ | Máy bị đình chỉ đúng hạn, không cần ai bấm tay | Chưa làm |
+| 6 | 7 | CI/CD GitHub Actions lên VPS thật, nginx + HTTPS, kiểm thử toàn luồng | Đẩy mã lên nhánh chính là tự lên máy thật | Chưa làm |
+
+Tuần 8 dành cho báo cáo, ERD, sơ đồ và dữ liệu diễn thử — không nằm trong sáu giai đoạn thi
+công. Console VNC (noVNC) chỉ làm nếu giai đoạn 4 xong sớm.
+
+Hai việc giai đoạn 1 cố ý để lại: phân quyền theo vai trò (`role.mw.js` viết rồi nhưng chưa
+gắn đường API nào) gắn vào từ **giai đoạn 2** khi có đường dành riêng cho quản trị; đổi
+`trust proxy` về `1` ở **giai đoạn 6** khi nginx đứng trước.
 
 ## Chạy thử
 
@@ -202,6 +237,54 @@ Tất cả nằm trong `.env` (đã `.gitignore`). Mẫu ở `.env.example`.
 | `API_URL` | Địa chỉ backend mà frontend gọi tới (đặt trong `docker-compose.yml`) |
 
 Token Proxmox sẽ thêm vào `.env` khi dựng lớp cấp phát.
+
+## Nghiệm thu giai đoạn 1
+
+Đo trên VPS đồ án ngày **29/12/2026**, một lượt chạy duy nhất trên ba thùng đang sống:
+**75 phép đạt, 0 phép hỏng**. Phần lớn phép gọi qua cổng 3000 — đúng đường người dùng đi
+(trình duyệt → Next.js → `api` → MySQL), không gọi tắt vào `api`.
+
+| Nhóm | Đạt | Nội dung |
+|---|---|---|
+| A. Hạ tầng | 6 | ba thùng `running`, `db` khoẻ, `/healthz` ×2, trang chủ, `/dang-nhap` |
+| B. Cơ sở dữ liệu | 9 | 20 bảng · 2 vùng · 4 gói · 8 hệ điều hành · 2 tài khoản seed · ví 500.000 đ · `schema_migrations` có vết · mật khẩu băm `$2b$` · refresh token chỉ lưu bản băm 64 ký tự |
+| C. Đăng ký | 7 | `201 {userId}` và **không** phát token (buộc đăng nhập) · trùng email `409` · mật khẩu dưới 8 ký tự `400` · email sai định dạng `400` · ví tự tạo kèm |
+| D. Đăng nhập | 7 | hai vai trò `admin` / `customer` đúng · sai mật khẩu `401` · email không tồn tại `401` · thân phản hồi không lọt mật khẩu băm |
+| E. Token và `/me` | 9 | `/me` có token `200` · không token `401` · token rác `401` · làm mới cấp cặp mới · **refresh token xoay** · token cũ `401` ngay · thiếu trường `400` |
+| F. Đăng xuất | 9 | thu hồi đúng một phiên · phiên còn lại vẫn sống · gọi lại cùng token báo `revoked: 0` · token bịa đặt và thiếu trường đều `200` (cố ý im lặng, không để lộ token nào có thật) |
+| G. Đổi mật khẩu | 12 | sai mật khẩu cũ `400` · đặt trùng mật khẩu cũ `400` · đổi xong **thu hồi đúng số phiên đang sống** · mật khẩu cũ hết tác dụng · mật khẩu mới vào được · không token `401` |
+| H. Giới hạn lượt gọi | 7 | lượt thứ 11 `429` kèm `Retry-After` · IP giả `X-Forwarded-For` và `X-Real-IP` đều không lách được · mật khẩu đúng lúc bị chặn vẫn `429` · `/me` và `/register` không bị `/login` kéo theo |
+| I. Sạch sẽ | 4 | lịch sử commit không dấu vết sinh tự động · `.env` ngoài git · `node_modules` `.next` ngoài git · mã nguồn `api/src` `web` không chứa bí mật |
+| J. Trả lại hiện trạng | 5 | xoá tài khoản do bộ đo sinh ra, thu hồi mọi phiên, CSDL còn đúng 2 tài khoản seed, không ví mồ côi, đăng nhập seed vẫn chạy |
+
+Riêng `/dang-nhap` còn được nghiệm thu trên **Chrome thật**: đăng nhập hai vai trò, sai mật
+khẩu hiện chữ đỏ, gõ sai 11 lần hiện đúng câu "đợi N giây", nút khoá lúc đang gửi,
+`localStorage` chỉ chứa token chứ không chứa mật khẩu, không lỗi JavaScript trên trang.
+
+### Điều bộ đo chỉ ra, cần nhớ cho giai đoạn sau
+
+- **Cả trang dùng chung 10 lượt đăng nhập/phút.** Đã đo thành phép cố định: bắn 10 lượt
+  bằng tài khoản này thì tài khoản **khác** gõ đúng mật khẩu cũng bị `429`. Vì `trust proxy`
+  = 0 và mọi khách đều đi qua thùng `web` nên `api` chỉ thấy một IP. Chấp nhận được ở quy mô
+  đồ án; dựng nginx xong thì đổi `trust proxy` về 1 để đếm riêng từng khách.
+- **Số đếm nằm trong bộ nhớ tiến trình `api`** — khởi động lại thùng là về 0. Trong bộ đo,
+  chính `docker compose restart api` được dùng để xoá số đếm giữa hai phép.
+- **Access token cấp trong cùng một giây thì giống hệt nhau** (ruột JWT chỉ có `sub`, `role`,
+  `iat`, `exp` — trùng giây thì trùng chuỗi). Không phải lỗi, nhưng đừng dựa vào "token mới
+  phải khác token cũ" để kiểm tra bất cứ điều gì.
+
+### Chưa nghiệm thu được — nói rõ để không hiểu nhầm
+
+- **Phân quyền theo vai trò:** `role.mw.js` đã viết nhưng giai đoạn 1 **chưa gắn vào đường
+  API nào**, nên chưa có phép đo `403` thật. Thử được từ giai đoạn 2, khi có đường dành
+  riêng cho quản trị.
+- **Truy cập từ Internet:** mọi phép đo đi qua `127.0.0.1` ngay trên VPS vì ba cổng cố ý chỉ
+  nghe nội bộ. Mở từ máy cá nhân thì chuyển tiếp cổng
+  `ssh -L 3000:127.0.0.1:3000 root@<ip-vps>` rồi vào <http://localhost:3000/dang-nhap>.
+  Mở thẳng ra Internet phải chờ nginx + HTTPS ở giai đoạn 6, vì trang đăng nhập hiện chạy
+  HTTP trần.
+- **Mật khẩu tài khoản thử** (`MatKhauThu@123`) nằm trong `db/seed-dev.js` là **cố ý** — tệp
+  chỉ dùng khi phát triển, bản triển khai thật không chạy `npm run seed`.
 
 ## Quy ước làm việc
 
