@@ -1,0 +1,130 @@
+'use strict';
+// Du lieu thu cho moi truong phat trien: danh muc ban hang va tai khoan dang nhap.
+// Chay lai bao nhieu lan cung duoc:
+//   - danh muc khop theo ma, da co thi cap nhat lai thong so trong tep nay
+//   - tai khoan da co thi giu nguyen, KHONG ghi de mat khau dang dung
+const bcrypt = require('bcrypt');
+const db = require('./mysql');
+
+const MAT_KHAU_THU = 'MatKhauThu@123';
+const SO_DU_THU = 500000; // nap san cho khach thu de thu luong mua va gia han
+
+// vmid_min..vmid_max: dai so hieu may ao cap cho khach o tung vung, hai vung khong chong nhau
+const VUNG = [
+  { code: 'kiev', name: 'Kiev, Ukraine', node: 'PVE-KIEV', bridge: 'vmbr0', min: 9200, max: 9249 },
+  { code: 'nl01', name: 'Amsterdam, Hà Lan', node: 'NL01', bridge: 'vmbr0', min: 9250, max: 9299 },
+];
+
+// price_year = 10 thang: dat theo nam duoc mien 2 thang
+const GOI = [
+  { code: 'co-ban', name: 'Gói Cơ bản', vcpu: 1, ram: 1024, disk: 20, bw: 1, thang: 89000, nam: 890000 },
+  { code: 'pho-thong', name: 'Gói Phổ thông', vcpu: 2, ram: 2048, disk: 40, bw: 2, thang: 169000, nam: 1690000 },
+  { code: 'nang-cao', name: 'Gói Nâng cao', vcpu: 4, ram: 4096, disk: 80, bw: 4, thang: 319000, nam: 3190000 },
+  { code: 'doanh-nghiep', name: 'Gói Doanh nghiệp', vcpu: 8, ram: 8192, disk: 160, bw: 8, thang: 599000, nam: 5990000 },
+];
+
+// vmid cua may mau tren Proxmox, tach khoi dai 9200-9299 danh cho may khach
+const HE_DIEU_HANH = [
+  { vung: 'kiev', name: 'Ubuntu 24.04 LTS', family: 'ubuntu', vmid: 9101 },
+  { vung: 'kiev', name: 'Ubuntu 22.04 LTS', family: 'ubuntu', vmid: 9102 },
+  { vung: 'kiev', name: 'Debian 12', family: 'debian', vmid: 9103 },
+  { vung: 'kiev', name: 'Rocky Linux 9', family: 'rocky', vmid: 9104 },
+  { vung: 'nl01', name: 'Ubuntu 24.04 LTS', family: 'ubuntu', vmid: 9111 },
+  { vung: 'nl01', name: 'Ubuntu 22.04 LTS', family: 'ubuntu', vmid: 9112 },
+  { vung: 'nl01', name: 'Debian 12', family: 'debian', vmid: 9113 },
+  { vung: 'nl01', name: 'Rocky Linux 9', family: 'rocky', vmid: 9114 },
+];
+
+const TAI_KHOAN = [
+  { email: 'admin@vpsportal.local', ten: 'Quản trị hệ thống', role: 'admin', vi: false },
+  { email: 'khach@vpsportal.local', ten: 'Khách hàng thử', role: 'customer', vi: true },
+];
+
+async function napVung() {
+  for (const v of VUNG) {
+    await db.query(
+      `INSERT INTO regions (code, name, pve_node, network_bridge, vmid_min, vmid_max)
+       VALUES (?,?,?,?,?,?) AS moi
+       ON DUPLICATE KEY UPDATE name = moi.name, pve_node = moi.pve_node,
+         network_bridge = moi.network_bridge, vmid_min = moi.vmid_min, vmid_max = moi.vmid_max`,
+      [v.code, v.name, v.node, v.bridge, v.min, v.max],
+    );
+  }
+  const rows = await db.query('SELECT id, code FROM regions');
+  return new Map(rows.map((r) => [r.code, r.id]));
+}
+
+async function napGoi() {
+  for (const g of GOI) {
+    await db.query(
+      `INSERT INTO plans (code, name, vcpu, ram_mb, disk_gb, bandwidth_tb, price_month, price_year)
+       VALUES (?,?,?,?,?,?,?,?) AS moi
+       ON DUPLICATE KEY UPDATE name = moi.name, vcpu = moi.vcpu, ram_mb = moi.ram_mb,
+         disk_gb = moi.disk_gb, bandwidth_tb = moi.bandwidth_tb,
+         price_month = moi.price_month, price_year = moi.price_year`,
+      [g.code, g.name, g.vcpu, g.ram, g.disk, g.bw, g.thang, g.nam],
+    );
+  }
+}
+
+async function napHeDieuHanh(idVung) {
+  for (const h of HE_DIEU_HANH) {
+    const regionId = idVung.get(h.vung);
+    if (!regionId) throw new Error(`Khong tim thay vung ${h.vung}`);
+    await db.query(
+      `INSERT INTO os_templates (name, family, pve_template_vmid, region_id)
+       VALUES (?,?,?,?) AS moi
+       ON DUPLICATE KEY UPDATE name = moi.name, family = moi.family`,
+      [h.name, h.family, h.vmid, regionId],
+    );
+  }
+}
+
+async function napTaiKhoan() {
+  for (const t of TAI_KHOAN) {
+    // Bam rieng tung tai khoan: moi ban ghi mot chuoi muoi khac nhau
+    const bam = await bcrypt.hash(MAT_KHAU_THU, 12);
+    await db.query(
+      `INSERT IGNORE INTO users (email, password_hash, full_name, role)
+       VALUES (?,?,?,?)`,
+      [t.email, bam, t.ten, t.role],
+    );
+    if (!t.vi) continue;
+
+    const [u] = await db.query('SELECT id FROM users WHERE email = ?', [t.email]);
+    const coVi = await db.query('SELECT id FROM wallets WHERE user_id = ?', [u.id]);
+    if (coVi.length) continue;
+
+    // Vi va but toan ghi trong MOT giao dich: so du luon khop voi so nhat ky
+    await db.tx(async (conn) => {
+      const [kq] = await conn.execute(
+        'INSERT INTO wallets (user_id, balance) VALUES (?,?)', [u.id, SO_DU_THU]);
+      await conn.execute(
+        `INSERT INTO wallet_transactions (wallet_id, direction, amount, balance_after, ref_type, note)
+         VALUES (?,'in',?,?,'adjust','Nap tay cho tai khoan thu')`,
+        [kq.insertId, SO_DU_THU, SO_DU_THU],
+      );
+    });
+  }
+}
+
+async function main() {
+  const idVung = await napVung();
+  await napGoi();
+  await napHeDieuHanh(idVung);
+  await napTaiKhoan();
+
+  const [dem] = await db.query(`SELECT
+    (SELECT COUNT(*) FROM regions) vung,
+    (SELECT COUNT(*) FROM plans) goi,
+    (SELECT COUNT(*) FROM os_templates) hdh,
+    (SELECT COUNT(*) FROM users) nguoi_dung`);
+  console.log(`seed xong: ${dem.vung} vung, ${dem.goi} goi, ${dem.hdh} he dieu hanh, ${dem.nguoi_dung} tai khoan`);
+  for (const t of TAI_KHOAN) console.log(`  ${t.role.padEnd(8)} ${t.email} / ${MAT_KHAU_THU}`);
+  await db.dong();
+}
+
+main().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});

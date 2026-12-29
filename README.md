@@ -36,6 +36,7 @@ api/        Backend — Node 22 + Express 4 + MySQL
             db/mysql.js       kết nối MySQL: pool, query(), tx()
             db/migrate.js     chạy các tệp .sql chưa chạy, ghi schema_migrations
             db/migrations     lược đồ cơ sở dữ liệu, đánh số tăng dần
+            db/seed-dev.js    dữ liệu thử: danh mục bán hàng và tài khoản đăng nhập
 web/        Frontend — Next.js 15 + React 18
             app/              trang (App Router)
             lib/api.js        một chỗ duy nhất gọi API, giữ access token
@@ -73,7 +74,7 @@ thùng `api`. Trình duyệt chỉ thấy một tên miền nên không cần m�
 | Lớp truy cập CSDL: pool, giao dịch | Xong |
 | Lược đồ cơ sở dữ liệu (18 bảng) + migration | Xong |
 | Đăng ký, đăng nhập, đổi mật khẩu, thu hồi phiên | Chưa làm |
-| Danh mục gói/vùng/hệ điều hành, bảng giá | Chưa làm |
+| Danh mục gói/vùng/hệ điều hành, bảng giá | Có dữ liệu thử (`npm run seed`); API và màn quản trị chưa làm |
 | Đặt hàng, hoá đơn, ví, nạp tiền VietQR | Chưa làm |
 | Lớp Proxmox và cấp phát máy ảo thật | Chưa làm |
 | Giao diện mặt tiền, khu khách, khu quản trị | Chưa làm (chờ giao diện mẫu) |
@@ -108,6 +109,25 @@ giải được tên đó. Thêm tệp `.sql` mới thì **dựng lại ảnh** 
 
 Chạy lại bao nhiêu lần cũng được: `migrate.js` ghi tên tệp đã chạy vào bảng
 `schema_migrations` và bỏ qua những tệp có trong đó.
+
+Nạp dữ liệu thử (chỉ dùng khi phát triển):
+
+```bash
+docker compose exec api npm run seed
+```
+
+Nạp 2 vùng (`kiev`, `nl01`), 4 gói VPS, 8 ảnh hệ điều hành và hai tài khoản đăng nhập:
+
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| Quản trị | `admin@vpsportal.local` | `MatKhauThu@123` |
+| Khách hàng | `khach@vpsportal.local` | `MatKhauThu@123` |
+
+Tài khoản khách có sẵn ví 500.000 đ (một bút toán `adjust`) để thử luồng mua và gia hạn.
+
+Chạy lại cũng không hỏng: danh mục khớp theo mã nên chỉ **cập nhật** lại thông số ghi trong
+`seed-dev.js` — sửa giá trong tệp rồi chạy lại là bảng giá đổi theo. Tài khoản đã có thì
+**giữ nguyên**, seed không ghi đè mật khẩu đang dùng và không cộng thêm tiền vào ví.
 
 Giao diện: <http://localhost:3000> · API: <http://localhost:4000>
 
