@@ -4,7 +4,10 @@ const { khongTimThay, batLoi } = require('./middlewares/error.mw');
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+// Chua co nginx dung truoc 'api' => KHONG duoc tin header X-Forwarded-For: ke go mat khau
+// chi can gui kem mot IP gia la qua mat duoc gioi han luot goi. Khi nao dung nginx (no GHI DE
+// X-Forwarded-For bang IP that cua khach) thi doi lai thanh 1.
+app.set('trust proxy', 0);
 app.use(express.json({ limit: '100kb' }));
 
 // Kiem suc khoe: '/healthz' cho nginx va Docker, '/api/healthz' cho giao dien goi qua rewrites.

@@ -75,7 +75,7 @@ thùng `api`. Trình duyệt chỉ thấy một tên miền nên không cần m�
 | Lược đồ cơ sở dữ liệu (18 bảng) + migration | Xong |
 | Đăng ký, đăng nhập (JWT + bcrypt) | Xong |
 | Làm mới token, đăng xuất thu hồi phiên, đổi mật khẩu | Xong |
-| Giới hạn lượt gọi đường đăng nhập | Chưa làm |
+| Giới hạn lượt gọi đường đăng nhập | Xong |
 | Danh mục gói/vùng/hệ điều hành, bảng giá | Có dữ liệu thử (`npm run seed`); API và màn quản trị chưa làm |
 | Đặt hàng, hoá đơn, ví, nạp tiền VietQR | Chưa làm |
 | Lớp Proxmox và cấp phát máy ảo thật | Chưa làm |
@@ -144,7 +144,20 @@ Chạy lại cũng không hỏng: danh mục khớp theo mã nên chỉ **cập 
 | `GET /healthz` · `GET /api/healthz` | — | `{"ok":true}` |
 
 Lỗi trả về `{ "error": "câu tiếng Việt" }` kèm mã HTTP: `400` dữ liệu sai · `401` sai email
-hoặc mật khẩu · `403` tài khoản bị khoá · `409` email đã dùng.
+hoặc mật khẩu · `403` tài khoản bị khoá · `409` email đã dùng · `429` gọi quá nhiều lượt.
+
+**Giới hạn lượt gọi** đếm theo IP, cửa sổ trượt: `POST /login` **10 lượt/phút**,
+`POST /register` **5 lượt/giờ**. Bị chặn thì trả `429` kèm header `Retry-After` (số giây còn
+phải đợi) nên giao diện hiện được đúng câu "đợi N giây". Hai đường đếm riêng, không ăn quota
+của nhau; các đường khác không bị chặn. Số đếm nằm trong bộ nhớ tiến trình `api` — khởi động
+lại thùng là về 0, và nếu sau này chạy nhiều bản sao `api` thì phải chuyển sang Redis.
+
+`app.js` đặt `trust proxy` **0**: chưa có nginx đứng trước nên `api` không được tin header
+`X-Forwarded-For` — tin thì kẻ dò mật khẩu chỉ cần gửi kèm một IP giả mỗi 10 lượt là qua mặt
+hoàn toàn. Hệ quả hiện nay: mọi khách đều đi qua thùng `web` (Next.js rewrites) nên `api`
+chỉ thấy **một** IP là IP của thùng `web` → cả trang **dùng chung** một số đếm 10 lượt/phút.
+Khi dựng nginx (nó GHI ĐÈ `X-Forwarded-For` bằng IP thật của khách) thì đổi `trust proxy`
+về 1, lúc đó mới đếm riêng từng khách mà không giả được.
 
 🔒 = phải gửi kèm `Authorization: Bearer <accessToken>`; thiếu hoặc sai thì `401`.
 
