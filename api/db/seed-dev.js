@@ -17,10 +17,10 @@ const VUNG = [
 
 // price_year = 10 thang: dat theo nam duoc mien 2 thang
 const GOI = [
-  { code: 'co-ban', name: 'Gói Cơ bản', vcpu: 1, ram: 1024, disk: 20, bw: 1, thang: 89000, nam: 890000 },
-  { code: 'pho-thong', name: 'Gói Phổ thông', vcpu: 2, ram: 2048, disk: 40, bw: 2, thang: 169000, nam: 1690000 },
-  { code: 'nang-cao', name: 'Gói Nâng cao', vcpu: 4, ram: 4096, disk: 80, bw: 4, thang: 319000, nam: 3190000 },
-  { code: 'doanh-nghiep', name: 'Gói Doanh nghiệp', vcpu: 8, ram: 8192, disk: 160, bw: 8, thang: 599000, nam: 5990000 },
+  { code: 'co-ban', name: 'VPS NVME 1', vcpu: 1, ram: 1024, disk: 20, bw: 1, thang: 89000, nam: 890000 },
+  { code: 'pho-thong', name: 'VPS NVME 2', vcpu: 2, ram: 2048, disk: 40, bw: 2, thang: 169000, nam: 1690000 },
+  { code: 'nang-cao', name: 'VPS NVME 3', vcpu: 4, ram: 4096, disk: 80, bw: 4, thang: 319000, nam: 3190000 },
+  { code: 'doanh-nghiep', name: 'VPS NVME 4', vcpu: 8, ram: 8192, disk: 160, bw: 8, thang: 599000, nam: 5990000 },
 ];
 
 // vmid cua may mau tren Proxmox, tach khoi dai 9200-9299 danh cho may khach
