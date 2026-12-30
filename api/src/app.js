@@ -4,10 +4,13 @@ const { khongTimThay, batLoi } = require('./middlewares/error.mw');
 
 const app = express();
 app.disable('x-powered-by');
-// Chua co nginx dung truoc 'api' => KHONG duoc tin header X-Forwarded-For: ke go mat khau
-// chi can gui kem mot IP gia la qua mat duoc gioi han luot goi. Khi nao dung nginx (no GHI DE
-// X-Forwarded-For bang IP that cua khach) thi doi lai thanh 1.
-app.set('trust proxy', 0);
+// Duong di cua mot yeu cau: khach -> nginx -> Next.js (rewrites) -> 'api'.
+// nginx GHI DE X-Forwarded-For bang $remote_addr nen header chi co DUNG MOT dia chi: IP that
+// cua khach. Next.js chuyen tiep nguyen header, khong them gi (da do thuc te truoc khi sua).
+// Vi vay tin 1 chang la req.ip ra dung IP khach; ke go mat khau tu gui X-Forwarded-For gia
+// cung vo ich vi nginx da ghi de. De 0 thi moi khach deu mang IP cua thung web => ca website
+// dung chung mot so dem, mot nguoi go sai 10 lan la khoa dang nhap cua tat ca.
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '100kb' }));
 
 // Kiem suc khoe: '/healthz' cho nginx va Docker, '/api/healthz' cho giao dien goi qua rewrites.
