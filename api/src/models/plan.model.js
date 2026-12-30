@@ -2,7 +2,7 @@
 // SQL thuan cho bang plans.
 const { chay } = require('../../db/mysql');
 
-const COT = `id, code, product_line, name, vcpu, ram_mb, disk_gb, bandwidth_tb,
+const COT = `id, code, product_line, name, vcpu, ram_mb, disk_gb, bandwidth,
              price_month, price_year, is_active, is_featured`;
 
 /**
@@ -25,14 +25,17 @@ async function findById(id, conn) {
 }
 
 /**
- * Chi sua ba truong: name, price_month, price_year. vcpu/ram_mb/disk_gb/bandwidth_tb KHONG
- * duoc sua vi chung phai khop cau hinh may ao da cap phat tren Proxmox.
+ * Bang plans la danh muc ban hang: ten, gia va chu ky thuat hien tren trang.
+ * Sua o day chi doi thu khach DOC va gia khach TRA, khong dong toi may ao dang chay.
+ * Hien mo: name, bandwidth, price_month, price_year.
+ * Muon mo them cot nao thi them mot nhanh o day — khong co cot nao bi cam vinh vien.
  * Ten cot o day la hang viet cung trong ma, khong lay tu nguoi dung.
  */
 async function capNhat(id, truong, conn) {
   const cot = [];
   const giaTri = [];
   if (truong.name !== undefined) { cot.push('name = ?'); giaTri.push(truong.name); }
+  if (truong.bandwidth !== undefined) { cot.push('bandwidth = ?'); giaTri.push(truong.bandwidth); }
   if (truong.priceMonth !== undefined) { cot.push('price_month = ?'); giaTri.push(truong.priceMonth); }
   if (truong.priceYear !== undefined) { cot.push('price_year = ?'); giaTri.push(truong.priceYear); }
   if (cot.length === 0) return 0;

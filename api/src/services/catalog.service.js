@@ -15,7 +15,7 @@ function gonVung(v) {
 function gonGoi(g) {
   return {
     id: g.id, code: g.code, product_line: g.product_line, name: g.name,
-    vcpu: g.vcpu, ram_mb: g.ram_mb, disk_gb: g.disk_gb, bandwidth_tb: g.bandwidth_tb,
+    vcpu: g.vcpu, ram_mb: g.ram_mb, disk_gb: g.disk_gb, bandwidth: g.bandwidth,
     price_month: g.price_month, price_year: g.price_year,
     is_featured: g.is_featured === 1 || g.is_featured === true ? 1 : 0,
   };
@@ -61,7 +61,7 @@ async function toanBoChoQuanTri() {
 }
 
 /**
- * Sua ten va gia cua mot goi. Nhan truong nao sua truong do.
+ * Sua ten, chu bang thong va gia cua mot goi. Nhan truong nao sua truong do.
  * Luat: gia theo nam khong duoc thap hon gia theo thang. Phai so CA HAI gia sau khi gop
  * voi gia cu — nguoi dung co the chi gui mot trong hai, va gia tu CSDL ve dang CHUOI nen
  * bat buoc Number() truoc khi so.

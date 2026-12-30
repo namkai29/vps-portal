@@ -91,6 +91,11 @@ async function quanTriSuaGoi(req, res, next) {
         throw loi(400, 'Ten goi phai tu 2 den 100 ky tu');
       truong.name = b.name.trim();
     }
+    if (b.bandwidth !== undefined) {
+      if (typeof b.bandwidth !== 'string' || b.bandwidth.trim().length < 2 || b.bandwidth.trim().length > 80)
+        throw loi(400, 'Chu bang thong phai tu 2 den 80 ky tu');
+      truong.bandwidth = b.bandwidth.trim();
+    }
     if (b.price_month !== undefined) {
       const sai = kiemGia(b.price_month, 'Gia theo thang');
       if (sai) throw loi(400, sai);
@@ -101,8 +106,8 @@ async function quanTriSuaGoi(req, res, next) {
       if (sai) throw loi(400, sai);
       truong.priceYear = b.price_year;
     }
-    // vcpu/ram_mb/disk_gb/bandwidth_tb neu co gui kem thi bo qua, khong bao loi:
-    // giao dien khong gui chung, chi nguoi goi tay moi gui.
+    // vcpu/ram_mb/disk_gb neu co gui kem thi bo qua, khong bao loi: giao dien khong gui
+    // chung, chi nguoi goi tay moi gui. Mo them cot nao thi them mot nhanh kiem o tren.
     if (Object.keys(truong).length === 0) throw loi(400, 'Khong co truong nao de sua');
 
     res.json({ plan: await catalogService.suaGoi(id, truong) });
