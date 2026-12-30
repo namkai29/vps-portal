@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* He mau va chu lay tu giao dien mau: nen trang pha xanh rat nhat, nhan xanh dam.
+   Ten mau dat theo nghia de doc lop la biet dung o dau. */
+@theme {
+  --color-nhan: #0369a1;
+  --color-nhan-dam: #075985;
+  --color-nhan-sang: #0ea5e9;
+  --color-chu: #0f2942;
+  --color-chu-vua: #294661;
+  --color-chu-phu: #425f7a;
+  --color-chu-nhat: #5d7a96;
+  --color-chu-mo: #7d97b0;
+  --color-nen-nhat: #f4f9fd;
+  --color-nen-xanh: #eaf4fc;
+  --color-nen-chon: #ebf5fd;
+  --color-vien: #dcebf7;
+  --color-vien-nhat: #e5eff8;
+  --color-vien-o: #c9e0f2;
+  --color-vien-dam: #93ccf0;
+  --color-toi: #0b2d59;
+  --color-toi-dam: #082245;
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+body {
+  background: #fff;
+  color: var(--color-chu);
+}
+
+/* Nen luoi o vung hero trang chu, chep tu mau */
+.nen-luoi {
+  background-image:
+    radial-gradient(68% 45% at 50% 0%, rgba(14, 165, 233, 0.14) 0%, rgba(14, 165, 233, 0) 70%),
+    linear-gradient(to right, #d8e8f6 1px, transparent 1px),
+    linear-gradient(#d8e8f6 1px, transparent 1px);
+  background-size: 100% 100%, 56px 56px, 56px 56px;
+  mask-image: linear-gradient(rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.2) 55%, transparent 100%);
+}
+
+/* Hieu ung chay cua duong noi hai trung tam du lieu trong hinh minh hoa */
+@keyframes chay-net {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+.net-chay {
+  stroke-dasharray: 6 14;
+  animation: chay-net 2.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .net-chay {
+    animation: none;
+  }
+}
