@@ -14,6 +14,8 @@ app.use(express.json({ limit: '100kb' }));
 app.get(['/healthz', '/api/healthz'], (req, res) => res.json({ ok: true }));
 
 app.use('/api/auth', require('./routes/auth.routes'));
+app.use('/api/catalog', require('./routes/catalog.routes'));
+app.use('/api/admin', require('./routes/admin.routes'));
 
 app.use(khongTimThay);
 app.use(batLoi);

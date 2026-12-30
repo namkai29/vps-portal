@@ -1,0 +1,46 @@
+'use strict';
+// SQL thuan cho bang plans.
+const { chay } = require('../../db/mysql');
+
+const COT = `id, code, name, vcpu, ram_mb, disk_gb, bandwidth_tb,
+             price_month, price_year, is_active`;
+
+/** Sap theo gia thang tang dan: bang gia doc tu re den dat. */
+async function findAll({ chiBat = false } = {}, conn) {
+  const dieuKien = chiBat ? 'WHERE is_active = 1' : '';
+  return chay(conn)(`SELECT ${COT} FROM plans ${dieuKien} ORDER BY price_month`);
+}
+
+async function findById(id, conn) {
+  const rows = await chay(conn)(`SELECT ${COT} FROM plans WHERE id = ? LIMIT 1`, [id]);
+  return rows[0] ?? null;
+}
+
+/**
+ * Chi sua ba truong: name, price_month, price_year. vcpu/ram_mb/disk_gb/bandwidth_tb KHONG
+ * duoc sua vi chung phai khop cau hinh may ao da cap phat tren Proxmox.
+ * Ten cot o day la hang viet cung trong ma, khong lay tu nguoi dung.
+ */
+async function capNhat(id, truong, conn) {
+  const cot = [];
+  const giaTri = [];
+  if (truong.name !== undefined) { cot.push('name = ?'); giaTri.push(truong.name); }
+  if (truong.priceMonth !== undefined) { cot.push('price_month = ?'); giaTri.push(truong.priceMonth); }
+  if (truong.priceYear !== undefined) { cot.push('price_year = ?'); giaTri.push(truong.priceYear); }
+  if (cot.length === 0) return 0;
+  giaTri.push(id);
+  const r = await chay(conn)(`UPDATE plans SET ${cot.join(', ')} WHERE id = ?`, giaTri);
+  return r.affectedRows;
+}
+
+async function datActive(id, isActive, conn) {
+  const r = await chay(conn)('UPDATE plans SET is_active = ? WHERE id = ?', [isActive, id]);
+  return r.affectedRows;
+}
+
+async function demDangBat(conn) {
+  const rows = await chay(conn)('SELECT COUNT(*) AS n FROM plans WHERE is_active = 1');
+  return Number(rows[0].n);
+}
+
+module.exports = { findAll, findById, capNhat, datActive, demDangBat };
