@@ -2,13 +2,21 @@
 // SQL thuan cho bang plans.
 const { chay } = require('../../db/mysql');
 
-const COT = `id, code, name, vcpu, ram_mb, disk_gb, bandwidth_tb,
-             price_month, price_year, is_active`;
+const COT = `id, code, product_line, name, vcpu, ram_mb, disk_gb, bandwidth_tb,
+             price_month, price_year, is_active, is_featured`;
 
-/** Sap theo gia thang tang dan: bang gia doc tu re den dat. */
-async function findAll({ chiBat = false } = {}, conn) {
-  const dieuKien = chiBat ? 'WHERE is_active = 1' : '';
-  return chay(conn)(`SELECT ${COT} FROM plans ${dieuKien} ORDER BY price_month`);
+/**
+ * Sap theo gia thang tang dan: bang gia doc tu re den dat.
+ * `line` loc theo dong san pham ('global' | 'storage'); bo trong thi lay ca hai.
+ * Ten cot trong menh de WHERE la hang viet cung, gia tri luon di qua tham so `?`.
+ */
+async function findAll({ chiBat = false, line = null } = {}, conn) {
+  const dk = [];
+  const thamSo = [];
+  if (chiBat) dk.push('is_active = 1');
+  if (line) { dk.push('product_line = ?'); thamSo.push(line); }
+  const dieuKien = dk.length ? `WHERE ${dk.join(' AND ')}` : '';
+  return chay(conn)(`SELECT ${COT} FROM plans ${dieuKien} ORDER BY price_month`, thamSo);
 }
 
 async function findById(id, conn) {

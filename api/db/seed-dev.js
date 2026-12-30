@@ -15,12 +15,18 @@ const VUNG = [
   { code: 'nl01', name: 'Amsterdam, Hà Lan', node: 'NL01', bridge: 'vmbr0', min: 9250, max: 9299 },
 ];
 
-// price_year = 10 thang: dat theo nam duoc mien 2 thang
+// price_year = 10 thang: dat theo nam duoc mien 2 thang.
+// line: dong san pham -- 'global' thien CPU/RAM, 'storage' thien dung luong o cung.
+// tieubieu: goi hien o khoi "Tieu bieu" tren trang chu.
 const GOI = [
-  { code: 'co-ban', name: 'VPS NVME 1', vcpu: 1, ram: 1024, disk: 20, bw: 1, thang: 89000, nam: 890000 },
-  { code: 'pho-thong', name: 'VPS NVME 2', vcpu: 2, ram: 2048, disk: 40, bw: 2, thang: 169000, nam: 1690000 },
-  { code: 'nang-cao', name: 'VPS NVME 3', vcpu: 4, ram: 4096, disk: 80, bw: 4, thang: 319000, nam: 3190000 },
-  { code: 'doanh-nghiep', name: 'VPS NVME 4', vcpu: 8, ram: 8192, disk: 160, bw: 8, thang: 599000, nam: 5990000 },
+  { code: 'co-ban', line: 'global', name: 'VPS NVME 1', vcpu: 1, ram: 1024, disk: 20, bw: 1, thang: 89000, nam: 890000, tieubieu: 0 },
+  { code: 'pho-thong', line: 'global', name: 'VPS NVME 2', vcpu: 2, ram: 2048, disk: 40, bw: 2, thang: 169000, nam: 1690000, tieubieu: 1 },
+  { code: 'nang-cao', line: 'global', name: 'VPS NVME 3', vcpu: 4, ram: 4096, disk: 80, bw: 4, thang: 319000, nam: 3190000, tieubieu: 1 },
+  { code: 'doanh-nghiep', line: 'global', name: 'VPS NVME 4', vcpu: 8, ram: 8192, disk: 160, bw: 8, thang: 599000, nam: 5990000, tieubieu: 0 },
+  { code: 'storage-1', line: 'storage', name: 'VPS Storage 1', vcpu: 2, ram: 4096, disk: 250, bw: 4, thang: 290000, nam: 2900000, tieubieu: 1 },
+  { code: 'storage-2', line: 'storage', name: 'VPS Storage 2', vcpu: 2, ram: 4096, disk: 500, bw: 6, thang: 490000, nam: 4900000, tieubieu: 0 },
+  { code: 'storage-3', line: 'storage', name: 'VPS Storage 3', vcpu: 4, ram: 8192, disk: 1000, bw: 8, thang: 790000, nam: 7900000, tieubieu: 0 },
+  { code: 'storage-4', line: 'storage', name: 'VPS Storage 4', vcpu: 4, ram: 8192, disk: 2000, bw: 10, thang: 1290000, nam: 12900000, tieubieu: 0 },
 ];
 
 // vmid cua may mau tren Proxmox, tach khoi dai 9200-9299 danh cho may khach
@@ -57,12 +63,15 @@ async function napVung() {
 async function napGoi() {
   for (const g of GOI) {
     await db.query(
-      `INSERT INTO plans (code, name, vcpu, ram_mb, disk_gb, bandwidth_tb, price_month, price_year)
-       VALUES (?,?,?,?,?,?,?,?) AS moi
-       ON DUPLICATE KEY UPDATE name = moi.name, vcpu = moi.vcpu, ram_mb = moi.ram_mb,
+      `INSERT INTO plans (code, product_line, name, vcpu, ram_mb, disk_gb, bandwidth_tb,
+                           price_month, price_year, is_featured)
+       VALUES (?,?,?,?,?,?,?,?,?,?) AS moi
+       ON DUPLICATE KEY UPDATE product_line = moi.product_line, name = moi.name,
+         vcpu = moi.vcpu, ram_mb = moi.ram_mb,
          disk_gb = moi.disk_gb, bandwidth_tb = moi.bandwidth_tb,
-         price_month = moi.price_month, price_year = moi.price_year`,
-      [g.code, g.name, g.vcpu, g.ram, g.disk, g.bw, g.thang, g.nam],
+         price_month = moi.price_month, price_year = moi.price_year,
+         is_featured = moi.is_featured`,
+      [g.code, g.line, g.name, g.vcpu, g.ram, g.disk, g.bw, g.thang, g.nam, g.tieubieu],
     );
   }
 }

@@ -14,9 +14,10 @@ function gonVung(v) {
 
 function gonGoi(g) {
   return {
-    id: g.id, code: g.code, name: g.name,
+    id: g.id, code: g.code, product_line: g.product_line, name: g.name,
     vcpu: g.vcpu, ram_mb: g.ram_mb, disk_gb: g.disk_gb, bandwidth_tb: g.bandwidth_tb,
     price_month: g.price_month, price_year: g.price_year,
+    is_featured: g.is_featured === 1 || g.is_featured === true ? 1 : 0,
   };
 }
 
@@ -29,8 +30,8 @@ async function vungCongKhai() {
   return ds.map(gonVung);
 }
 
-async function goiCongKhai() {
-  const ds = await planModel.findAll({ chiBat: true });
+async function goiCongKhai(line = null) {
+  const ds = await planModel.findAll({ chiBat: true, line });
   return ds.map(gonGoi);
 }
 

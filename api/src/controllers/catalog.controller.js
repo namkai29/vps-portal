@@ -36,9 +36,19 @@ async function dsVung(req, res, next) {
   }
 }
 
+// Hai dong san pham duy nhat CSDL chap nhan; danh sach nay khop ENUM cua cot product_line.
+const DONG_SAN_PHAM = ['global', 'storage'];
+
+// Thieu `line` thi tra ca hai dong; co thi phai la mot trong hai gia tri tren.
 async function dsGoi(req, res, next) {
   try {
-    res.json({ plans: await catalogService.goiCongKhai() });
+    const tho = req.query.line;
+    let line = null;
+    if (tho !== undefined && tho !== '') {
+      if (!DONG_SAN_PHAM.includes(tho)) throw loi(400, 'line khong hop le');
+      line = tho;
+    }
+    res.json({ plans: await catalogService.goiCongKhai(line) });
   } catch (e) {
     next(e);
   }
