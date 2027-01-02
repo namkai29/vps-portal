@@ -90,7 +90,7 @@ là cookie `httpOnly`; giai đoạn 1 chọn `localStorage` cho gọn, ghi lại
 | Danh mục: nhóm sản phẩm, gói, vùng, hệ điều hành | Xong — API công khai + quản trị, màn `/admin/danh-muc` (xem mục *Nhóm sản phẩm và cấu hình gói*) |
 | Đặt hàng, hoá đơn, ví, nạp tiền VietQR | Chưa làm |
 | Lớp Proxmox và cấp phát máy ảo thật | Chưa làm |
-| Giao diện mặt tiền, khu khách, khu quản trị | Chưa làm (chờ giao diện mẫu) |
+| Khu khách hàng `/tai-khoan` | Khung xong — thanh bên, đầu trang, bảng điều khiển (xem mục *Khu khách hàng*) |
 | GitHub Actions, HTTPS | Chưa làm |
 
 **Giai đoạn 1 (nền tảng + xác thực) khoá sổ ngày 29/12/2026** — số đo ở mục *Nghiệm thu
@@ -341,6 +341,36 @@ theo bảy nhóm — A vòng đời nhóm 10/10 · B chặn xoá 5/5 · C cấu 
 hai lớp 10/10 · E luật cũ 9/9 · F hồi quy 8/8 · G quyền 4/4. Phép B dùng **dữ liệu dựng tay**
 (một `orders` + một `order_items` chèn thẳng MySQL vì đặt hàng là việc của GĐ3), đo xong đã
 xoá — `orders` về 0. Bộ đo để ngoài kho.
+
+## Khu khách hàng
+
+Khách đăng nhập xong vào thẳng `/tai-khoan` — khung riêng có thanh bên trái và đầu trang,
+tách hẳn khung mặt tiền và khung `/admin`. Phiên khách giữ ở khoá `vps_portal_phien`, phiên
+quản trị ở `vps_portal_phien_admin`, nên đăng nhập hai khu trên cùng trình duyệt không đè nhau.
+
+| Mục thanh bên | Đường | Trạng thái |
+|---|---|---|
+| Trang chủ | `/tai-khoan` | Xong |
+| Máy chủ của tôi | `/tai-khoan/may-chu` | Mờ — chờ GĐ4 cấp máy thật |
+| Đặt máy chủ mới | `/` | Xong (dẫn ra mặt tiền) |
+| Đơn hàng | `/tai-khoan/don-hang` | Mờ — GĐ3 |
+| Hoá đơn | `/tai-khoan/hoa-don` | Mờ — GĐ3 |
+| Ví & nạp tiền | `/tai-khoan/vi` | Mờ — GĐ3 |
+| Thông tin tài khoản | `/tai-khoan/ho-so` | Mờ — GĐ5 |
+| Yêu cầu hỗ trợ | `/tai-khoan/ho-tro` | Mờ — việc ticket |
+
+Mục "mờ" dùng `<ChuaLam>`: thấy hình hài nhưng không bấm được, **không có trang rỗng nào**.
+Bốn ô thống kê ở trang chủ (Máy chủ · Đơn hàng · Hoá đơn chưa trả · Số dư ví) hiện dấu `—`
+kèm chữ *đang dựng* vì chưa có API nào đứng sau — mở việc nhỏ nào thì truyền số thật vào
+`<TheSo so={...}>` của việc đó, không hiện số 0 giả.
+
+Lớp canh `tai-khoan/_phan/Canh.js` chỉ là hàng rào tiện lợi phía trình duyệt: chưa có phiên
+thì đẩy về `/dang-nhap?tiep=<đường đang vào>`, đăng nhập xong quay lại đúng chỗ đó (chỉ nhận
+đường dẫn nội bộ). Hàng rào thật vẫn là `authMw` trên từng API.
+
+**Nghiệm thu 02/01/2027** bằng Chrome thật trên `https://namahv.io.vn`: **19/19 phép đạt** —
+A chặn khách vãng lai 1/1 · B khung và bảng điều khiển 5/5 · C mục mờ không bấm được 3/3 ·
+D ngăn kéo 390px 3/3 · E chip tài khoản 1/1 · F–G đăng xuất và tách phiên 6/6. Bộ đo để ngoài kho.
 
 ## Quy ước làm việc
 
