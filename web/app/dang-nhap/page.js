@@ -11,7 +11,6 @@ export default function DangNhap() {
   const [email, setEmail] = useState('');
   const [matKhau, setMatKhau] = useState('');
   const [loi, setLoi] = useState('');
-  const [ai, setAi] = useState(null);
   const [dangGui, setDangGui] = useState(false);
 
   async function guiForm(e) {
@@ -24,44 +23,20 @@ export default function DangNhap() {
       luuPhien({ accessToken: phien.accessToken, refreshToken: phien.refreshToken });
       // Goi /me ngay sau do: chung minh token vua nhan DUNG dung duoc that, chu khong chi
       // tin vao cau tra loi cua /login.
-      const { user } = await api.get('/api/auth/me');
-      setAi(user);
+      await api.get('/api/auth/me');
+      // Ve dung cho khach dinh vao truoc khi bi lop canh day ra (?tiep=), mac dinh la khu khach.
+      // Chi nhan duong dan noi bo: '//ten-mien-khac' bi loai de khong ai muon tham so nay day
+      // khach sang trang ngoai.
+      const tiep = new URLSearchParams(window.location.search).get('tiep');
+      const dich = tiep && tiep.startsWith('/') && !tiep.startsWith('//') ? tiep : '/tai-khoan';
+      window.location.href = dich;
+      return;
     } catch (err) {
       // err.message la cau tieng Viet may chu tra ve, ke ca cau "Doi N giay" khi bi chan.
       setLoi(err.message);
     } finally {
       setDangGui(false);
     }
-  }
-
-  if (ai) {
-    return (
-      <KhungXacThuc>
-        <p className="text-sm font-medium text-nhan">Đăng nhập thành công</p>
-        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-chu">Xin chào {ai.fullName}</h1>
-        <dl className="mt-7 space-y-3 border-t border-vien-nhat pt-5 text-sm">
-          <div className="flex justify-between gap-3">
-            <dt className="text-chu-nhat">Email</dt>
-            <dd className="font-mono text-chu">{ai.email}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-chu-nhat">Vai trò</dt>
-            <dd className="font-mono font-semibold text-chu">{ai.role}</dd>
-          </div>
-        </dl>
-        <p className="mt-6 text-sm leading-relaxed text-chu-phu">
-          Đăng nhập thành công: trình duyệt → Next.js → API → MySQL đã chạy thông.
-        </p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <a href="/vps/global" className="rounded-lg bg-nhan px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-nhan-dam">
-            Chọn gói VPS
-          </a>
-          <a href="/" className="rounded-lg border border-vien-o bg-white px-5 py-2.5 text-sm font-semibold text-chu transition-colors hover:border-vien-dam">
-            Về trang chủ
-          </a>
-        </div>
-      </KhungXacThuc>
-    );
   }
 
   return (

@@ -12,7 +12,13 @@ export const TRANG_KHONG_KHUNG = ['/dang-nhap', '/dang-ky'];
 
 // Khu quan tri co bo cuc rieng (thanh ben trai), khong doi mu cua trang ban hang.
 export function anKhung(duong) {
-  return TRANG_KHONG_KHUNG.includes(duong) || duong === '/admin' || duong.startsWith('/admin/');
+  return (
+    TRANG_KHONG_KHUNG.includes(duong) ||
+    duong === '/admin' ||
+    duong.startsWith('/admin/') ||
+    duong === '/tai-khoan' ||
+    duong.startsWith('/tai-khoan/')
+  );
 }
 
 function MucNav({ href, dangO, children }) {
@@ -131,9 +137,13 @@ export default function Header() {
         <div className="hidden shrink-0 items-center gap-3 md:flex">
           {nguoi ? (
             <>
-              <span className="rounded-lg bg-nen-xanh px-4 py-2.5 text-sm font-semibold text-chu" title={nguoi.email}>
+              <a
+                href="/tai-khoan"
+                title={`Bảng điều khiển · ${nguoi.email}`}
+                className="rounded-lg bg-nen-xanh px-4 py-2.5 text-sm font-semibold text-chu transition-colors hover:bg-nen-chon"
+              >
                 {tenNgan(nguoi.fullName)}
-              </span>
+              </a>
               <button
                 type="button"
                 onClick={dangXuat}
@@ -177,7 +187,9 @@ export default function Header() {
             <div className="mt-2 border-t border-vien pt-3">
               {nguoi ? (
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm text-chu-phu">{nguoi.fullName}</span>
+                  <a href="/tai-khoan" className="text-sm font-semibold text-chu">
+                    Bảng điều khiển
+                  </a>
                   <button type="button" onClick={dangXuat} className="cursor-pointer text-sm font-semibold text-nhan">
                     Đăng xuất
                   </button>
