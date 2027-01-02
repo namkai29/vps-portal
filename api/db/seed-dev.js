@@ -18,8 +18,23 @@ const VUNG = [
 // Bang thong ban theo toc do cong: moi goi cung mot chu, quan tri sua duoc trong CSDL.
 const BANG_THONG = '300 Mbps · không giới hạn băng thông';
 
+// Nhom san pham (bang plan_groups). Chu quang cao chep y nguyen tu migration 004 — sua
+// trong /admin thi chay lai seed se ghi de ve chu goc o day.
+const NHOM = [
+  {
+    code: 'global', name: 'VPS Global', thuTu: 1,
+    moTa: 'Máy chủ ảo cân bằng giữa hiệu năng xử lý, tốc độ lưu trữ NVMe và chi phí tối ưu, sẵn sàng đáp ứng linh hoạt nhiều quy mô hệ thống khác nhau.',
+    boXuLy: 'AMD EPYC · RAM ECC', luuTru: 'NVMe Gen 4 SSD', doTinCay: '99,98% SLA · Giám sát 24/7',
+  },
+  {
+    code: 'storage', name: 'VPS Storage', thuTu: 2,
+    moTa: 'Máy chủ ảo lưu trữ dung lượng lớn, tối ưu cho sao lưu định kỳ, lưu trữ tệp tin và kho dữ liệu doanh nghiệp.',
+    boXuLy: 'Intel Xeon · RAM ECC', luuTru: 'NVMe SSD', doTinCay: '99,98% SLA · Bảo vệ dữ liệu',
+  },
+];
+
 // price_year = 10 thang: dat theo nam duoc mien 2 thang.
-// line: dong san pham -- 'global' thien CPU/RAM, 'storage' thien dung luong o cung.
+// line: MA nhom san pham (plan_groups.code) -- 'global' thien CPU/RAM, 'storage' thien dung luong.
 // tieubieu: goi hien o khoi "Tieu bieu" tren trang chu.
 const GOI = [
   { code: 'co-ban', line: 'global', name: 'VPS NVME 1', vcpu: 1, ram: 1024, disk: 20, bw: BANG_THONG, thang: 89000, nam: 890000, tieubieu: 0 },
@@ -63,18 +78,35 @@ async function napVung() {
   return new Map(rows.map((r) => [r.code, r.id]));
 }
 
-async function napGoi() {
-  for (const g of GOI) {
+// Nhom phai co truoc goi: plans.group_id la khoa ngoai NOT NULL tro vao plan_groups.
+async function napNhom() {
+  for (const n of NHOM) {
     await db.query(
-      `INSERT INTO plans (code, product_line, name, vcpu, ram_mb, disk_gb, bandwidth,
+      `INSERT INTO plan_groups (code, name, mo_ta, bo_xu_ly, luu_tru, do_tin_cay, sort_order)
+       VALUES (?,?,?,?,?,?,?) AS moi
+       ON DUPLICATE KEY UPDATE name = moi.name, mo_ta = moi.mo_ta, bo_xu_ly = moi.bo_xu_ly,
+         luu_tru = moi.luu_tru, do_tin_cay = moi.do_tin_cay, sort_order = moi.sort_order`,
+      [n.code, n.name, n.moTa, n.boXuLy, n.luuTru, n.doTinCay, n.thuTu],
+    );
+  }
+  const rows = await db.query('SELECT id, code FROM plan_groups');
+  return new Map(rows.map((r) => [r.code, r.id]));
+}
+
+async function napGoi(idNhom) {
+  for (const g of GOI) {
+    const groupId = idNhom.get(g.line);
+    if (!groupId) throw new Error(`Khong tim thay nhom ${g.line}`);
+    await db.query(
+      `INSERT INTO plans (code, group_id, name, vcpu, ram_mb, disk_gb, bandwidth,
                            price_month, price_year, is_featured)
        VALUES (?,?,?,?,?,?,?,?,?,?) AS moi
-       ON DUPLICATE KEY UPDATE product_line = moi.product_line, name = moi.name,
+       ON DUPLICATE KEY UPDATE group_id = moi.group_id, name = moi.name,
          vcpu = moi.vcpu, ram_mb = moi.ram_mb,
          disk_gb = moi.disk_gb, bandwidth = moi.bandwidth,
          price_month = moi.price_month, price_year = moi.price_year,
          is_featured = moi.is_featured`,
-      [g.code, g.line, g.name, g.vcpu, g.ram, g.disk, g.bw, g.thang, g.nam, g.tieubieu],
+      [g.code, groupId, g.name, g.vcpu, g.ram, g.disk, g.bw, g.thang, g.nam, g.tieubieu],
     );
   }
 }
@@ -122,16 +154,18 @@ async function napTaiKhoan() {
 
 async function main() {
   const idVung = await napVung();
-  await napGoi();
+  const idNhom = await napNhom();
+  await napGoi(idNhom);
   await napHeDieuHanh(idVung);
   await napTaiKhoan();
 
   const [dem] = await db.query(`SELECT
     (SELECT COUNT(*) FROM regions) vung,
+    (SELECT COUNT(*) FROM plan_groups) nhom,
     (SELECT COUNT(*) FROM plans) goi,
     (SELECT COUNT(*) FROM os_templates) hdh,
     (SELECT COUNT(*) FROM users) nguoi_dung`);
-  console.log(`seed xong: ${dem.vung} vung, ${dem.goi} goi, ${dem.hdh} he dieu hanh, ${dem.nguoi_dung} tai khoan`);
+  console.log(`seed xong: ${dem.vung} vung, ${dem.nhom} nhom, ${dem.goi} goi, ${dem.hdh} he dieu hanh, ${dem.nguoi_dung} tai khoan`);
   for (const t of TAI_KHOAN) console.log(`  ${t.role.padEnd(8)} ${t.email} / ${MAT_KHAU_THU}`);
   await db.dong();
 }
