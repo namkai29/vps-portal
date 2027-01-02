@@ -1,23 +1,24 @@
 'use client';
-// Khoi goi o trang chu, 3 thanh loc: Tieu bieu (is_featured = 1) · VPS Global · VPS Storage.
+// Khoi goi o trang chu. Thanh loc: Tieu bieu (is_featured = 1) roi moi nhom dang ban mot nut,
+// sinh tu /api/catalog/groups — them nhom trong /admin la co them nut, khong sua ma.
 // Bao nhieu goi API tra ve thi bay nhieu the — luoi auto-fit tu chia, khong chot so cot.
 import { useState } from 'react';
 import BieuTuong from './BieuTuong';
 import NganKeo from './NganKeo';
 import TheGoi from './TheGoi';
-import { DONG } from './thongSo';
 
-const LOC = [
-  { ma: 'tieu-bieu', ten: 'Tiêu biểu', loc: (g) => g.is_featured === 1 },
-  ...Object.entries(DONG).map(([ma, d]) => ({ ma, ten: d.ten, loc: (g) => g.product_line === ma })),
-];
+const TIEU_BIEU = { ma: 'tieu-bieu', ten: 'Tiêu biểu', loc: (g) => g.is_featured === 1 };
 
 const LUOI = 'grid items-stretch gap-6 lg:gap-7 [grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))]';
 
-export default function KhoiGoi({ goi, vung, loi, dangTai }) {
+export default function KhoiGoi({ goi, nhom, vung, loi, dangTai }) {
   const [loc, setLoc] = useState('tieu-bieu');
   const [goiChon, setGoiChon] = useState(null);
-  const dangLoc = LOC.find((l) => l.ma === loc);
+  const LOC = [
+    TIEU_BIEU,
+    ...nhom.map((n) => ({ ma: n.code, ten: n.name, loc: (g) => g.group_code === n.code })),
+  ];
+  const dangLoc = LOC.find((l) => l.ma === loc) ?? TIEU_BIEU;
   const ds = goi.filter(dangLoc.loc);
 
   return (
@@ -73,11 +74,11 @@ export default function KhoiGoi({ goi, vung, loi, dangTai }) {
         )}
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-sm font-medium">
-          {Object.values(DONG).map((d, i) => (
-            <span key={d.duong} className="inline-flex items-center gap-6">
+          {nhom.map((n, i) => (
+            <span key={n.code} className="inline-flex items-center gap-6">
               {i > 0 && <span aria-hidden="true" className="text-[#B8D2E8]">·</span>}
-              <a href={d.duong} className="inline-flex items-center gap-1.5 text-nhan transition-colors hover:text-nhan-dam">
-                Xem toàn bộ {d.ten}
+              <a href={`/vps/${n.code}`} className="inline-flex items-center gap-1.5 text-nhan transition-colors hover:text-nhan-dam">
+                Xem toàn bộ {n.name}
                 <BieuTuong ten="arrow-right" className="h-4 w-4" />
               </a>
             </span>

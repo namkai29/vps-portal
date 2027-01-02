@@ -70,7 +70,7 @@ export default function DangKy() {
           Tài khoản đã được tạo và đăng nhập. Hãy chọn một gói VPS phù hợp để bắt đầu.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <a href="/vps-global" className="rounded-lg bg-nhan px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-nhan-dam">
+          <a href="/vps/global" className="rounded-lg bg-nhan px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-nhan-dam">
             Xem VPS Global
           </a>
           <a href="/" className="rounded-lg border border-vien-o bg-white px-5 py-2.5 text-sm font-semibold text-chu transition-colors hover:border-vien-dam">

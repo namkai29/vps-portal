@@ -4,9 +4,9 @@
 import BieuTuong from './_phan/BieuTuong';
 import HinhMinhHoa from './_phan/HinhMinhHoa';
 import KhoiGoi from './_phan/KhoiGoi';
-import { dungGoi, dungVung } from './_phan/duLieu';
+import { dungGoi, dungNhom, dungVung } from './_phan/duLieu';
 import { tien } from './_phan/tien';
-import { DONG, bangThongChung, giaThapNhat, khoangDia, tachBangThong } from './_phan/thongSo';
+import { bangThongChung, giaThapNhat, khoangDia, tachBangThong } from './_phan/thongSo';
 
 const LY_DO = [
   {
@@ -26,7 +26,8 @@ const LY_DO = [
   },
 ];
 
-// Noi dung rieng cua tung the nhom san pham (chu tinh). Gia va bang thong tinh tu API.
+// Chu rieng cua the nhom tren trang chu cho hai nhom goc. Nhom them sau trong /admin khong
+// co o day thi the dung doan mo_ta cua nhom trong CSDL. Gia va bang thong tinh tu API.
 const NHOM = {
   global: {
     hinh: 'global',
@@ -40,10 +41,14 @@ const NHOM = {
   },
 };
 
-function TheNhom({ ma, goi, dangTai }) {
-  const d = DONG[ma];
-  const n = NHOM[ma];
-  const cuaDong = goi.filter((g) => g.product_line === ma);
+// So nhom doc thanh chu o cau gioi thieu; dang tai (0) hoac nhieu hon 5 thi noi "Cac".
+const SO_CHU = [null, 'Một', 'Hai', 'Ba', 'Bốn', 'Năm'];
+
+function TheNhom({ nhom, goi, dangTai }) {
+  const ma = nhom.code;
+  const d = { ten: nhom.name, duong: `/vps/${ma}` };
+  const n = NHOM[ma] ?? { hinh: ma, mo: nhom.mo_ta, y: [] };
+  const cuaDong = goi.filter((g) => g.group_code === ma);
   const gia = giaThapNhat(cuaDong);
   const bangThong = bangThongChung(cuaDong);
   const dia = khoangDia(cuaDong);
@@ -102,6 +107,7 @@ function TheNhom({ ma, goi, dangTai }) {
 
 export default function TrangChu() {
   const { goi, loi, dangTai } = dungGoi();
+  const { nhom } = dungNhom();
   const vung = dungVung();
   const bangThong = bangThongChung(goi);
   const chiaBangThong = bangThong ? tachBangThong(bangThong) : null;
@@ -183,17 +189,17 @@ export default function TrangChu() {
             </h2>
           </div>
           <p className="max-w-md text-[15px] leading-relaxed text-chu-phu">
-            Hai nhóm sản phẩm được tối ưu riêng biệt, đồng giá giữa các khu vực máy chủ quốc tế.
+            {SO_CHU[nhom.length] ?? 'Các'} nhóm sản phẩm được tối ưu riêng biệt, đồng giá giữa các khu vực máy chủ quốc tế.
           </p>
         </div>
         <div className="grid items-stretch gap-7 [grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))]">
-          {Object.keys(DONG).map((ma) => (
-            <TheNhom key={ma} ma={ma} goi={goi} dangTai={dangTai} />
+          {nhom.map((n) => (
+            <TheNhom key={n.code} nhom={n} goi={goi} dangTai={dangTai} />
           ))}
         </div>
       </section>
 
-      <KhoiGoi goi={goi} vung={vung} loi={loi} dangTai={dangTai} />
+      <KhoiGoi goi={goi} nhom={nhom} vung={vung} loi={loi} dangTai={dangTai} />
 
       <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
         <div className="grid items-start gap-12 lg:grid-cols-12">

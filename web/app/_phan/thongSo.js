@@ -21,12 +21,6 @@ export const CHI_TIEU = [
   { ma: 'bang-thong', ten: 'Băng thông', doc: (g) => g.bandwidth, chu: true },
 ];
 
-// Ten hien thi cua tung dong san pham (cot product_line trong CSDL).
-export const DONG = {
-  global: { ten: 'VPS Global', duong: '/vps-global' },
-  storage: { ten: 'VPS Storage', duong: '/vps-storage' },
-};
-
 // Gia thap nhat cua mot nhom goi — dung cho chu "Tu ...d/thang".
 export function giaThapNhat(goi) {
   if (goi.length === 0) return null;

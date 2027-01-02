@@ -1,7 +1,7 @@
 'use client';
-// Khung chung cua hai trang san pham /vps-global va /vps-storage (theo mau).
-// Trang con chi truyen ma dong (product_line) va chu gioi thieu; goi, vung, so cot luoi
-// va so cot bang so sanh deu sinh theo du lieu API.
+// Khung chung cua trang san pham /vps/<ma> (theo mau). Nhan MOT ban ghi nhom (plan_groups)
+// — ten va bon doan chu quang cao doc tu CSDL; goi, vung, so cot luoi va so cot bang so sanh
+// deu sinh theo du lieu API.
 import { useState } from 'react';
 import BangSoSanh from './BangSoSanh';
 import BieuTuong from './BieuTuong';
@@ -9,15 +9,16 @@ import HinhMinhHoa from './HinhMinhHoa';
 import NganKeo from './NganKeo';
 import TheGoi from './TheGoi';
 import { dungGoi, dungVung } from './duLieu';
-import { DONG, bangThongChung, khoangDia } from './thongSo';
+import { bangThongChung, khoangDia } from './thongSo';
 
 const LUOI = 'grid gap-6 lg:gap-7 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))]';
 
-export default function TrangSanPham({ dong, moTa, boXuLy, luuTru, doTinCay }) {
-  const { goi, loi, dangTai } = dungGoi(dong);
+export default function TrangSanPham({ nhom }) {
+  const { goi, loi, dangTai } = dungGoi(nhom.code);
   const vung = dungVung();
   const [goiChon, setGoiChon] = useState(null);
-  const ten = DONG[dong].ten;
+  const ten = nhom.name;
+  const { mo_ta: moTa, bo_xu_ly: boXuLy, luu_tru: luuTru, do_tin_cay: doTinCay } = nhom;
 
   const THONG_SO_CHUNG = [
     { icon: 'cpu', ten: 'Bộ xử lý', chu: boXuLy },
@@ -40,7 +41,7 @@ export default function TrangSanPham({ dong, moTa, boXuLy, luuTru, doTinCay }) {
             </div>
             <div className="lg:col-span-5">
               <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl border border-vien bg-[#EEF6FC] lg:aspect-auto lg:h-full lg:min-h-[210px]">
-                <HinhMinhHoa kieu={dong} />
+                <HinhMinhHoa kieu={nhom.code} />
               </div>
             </div>
           </div>

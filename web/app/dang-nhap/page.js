@@ -53,7 +53,7 @@ export default function DangNhap() {
           Đăng nhập thành công: trình duyệt → Next.js → API → MySQL đã chạy thông.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <a href="/vps-global" className="rounded-lg bg-nhan px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-nhan-dam">
+          <a href="/vps/global" className="rounded-lg bg-nhan px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-nhan-dam">
             Chọn gói VPS
           </a>
           <a href="/" className="rounded-lg border border-vien-o bg-white px-5 py-2.5 text-sm font-semibold text-chu transition-colors hover:border-vien-dam">

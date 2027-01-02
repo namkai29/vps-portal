@@ -4,7 +4,7 @@
 // noiBat = the nen toi nhu mau, chi bat cho goi is_featured.
 import BieuTuong, { CoVung } from './BieuTuong';
 import { tien } from './tien';
-import { CHI_TIEU, DONG } from './thongSo';
+import { CHI_TIEU } from './thongSo';
 
 function CacCo({ vung }) {
   if (vung.length === 0) return null;
@@ -30,7 +30,7 @@ function TheGon({ goi, vung, noiBat, onChon }) {
     >
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className={`font-medium ${noiBat ? 'text-[#7DD3FC]' : 'text-nhan'}`}>
-          {DONG[goi.product_line]?.ten ?? goi.product_line}
+          {goi.group_name}
         </span>
         {noiBat && <span className="font-medium text-[#BAE6FD]">Tiêu biểu</span>}
       </div>

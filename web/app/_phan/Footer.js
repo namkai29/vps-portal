@@ -1,20 +1,21 @@
 'use client';
-// Chan trang theo mau. Cot trung tam du lieu doc that tu /api/catalog/regions;
+// Chan trang theo mau. Cot san pham doc tu /api/catalog/groups, cot trung tam du lieu tu
+// /api/catalog/regions;
 // hong hoac rong thi KHONG hien cot do — chan trang khong phai cho bao loi.
 import { usePathname } from 'next/navigation';
 import { Logo } from './BieuTuong';
 import ChuaLam from './ChuaLam';
-import { dungVung } from './duLieu';
-import { DONG } from './thongSo';
-import { TRANG_KHONG_KHUNG } from './Header';
+import { dungNhom, dungVung } from './duLieu';
+import { anKhung } from './Header';
 
 const LOP_LIEN_KET = 'transition-colors hover:text-nhan';
 
 export default function Footer() {
   const duong = usePathname();
   const vung = dungVung();
+  const { nhom } = dungNhom();
 
-  if (TRANG_KHONG_KHUNG.includes(duong)) return null;
+  if (anKhung(duong)) return null;
 
   return (
     <footer className="border-t border-vien bg-nen-nhat">
@@ -46,8 +47,8 @@ export default function Footer() {
           <div className="space-y-3">
             <h3 className="text-sm font-semibold text-chu">Sản phẩm</h3>
             <ul className="space-y-2.5 text-sm text-chu-phu">
-              {Object.values(DONG).map((d) => (
-                <li key={d.duong}><a href={d.duong} className={LOP_LIEN_KET}>{d.ten}</a></li>
+              {nhom.map((n) => (
+                <li key={n.code}><a href={`/vps/${n.code}`} className={LOP_LIEN_KET}>{n.name}</a></li>
               ))}
             </ul>
           </div>

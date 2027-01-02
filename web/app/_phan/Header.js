@@ -5,12 +5,15 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import BieuTuong, { Logo } from './BieuTuong';
 import ChuaLam from './ChuaLam';
-import { DONG } from './thongSo';
+import { dungNhom } from './duLieu';
 import { dangXuat, dungNguoiDung } from './phien';
 
 export const TRANG_KHONG_KHUNG = ['/dang-nhap', '/dang-ky'];
 
-const SAN_PHAM = Object.values(DONG);
+// Khu quan tri co bo cuc rieng (thanh ben trai), khong doi mu cua trang ban hang.
+export function anKhung(duong) {
+  return TRANG_KHONG_KHUNG.includes(duong) || duong === '/admin' || duong.startsWith('/admin/');
+}
 
 function MucNav({ href, dangO, children }) {
   return (
@@ -38,6 +41,10 @@ export default function Header() {
   const [moSanPham, setMoSanPham] = useState(false);
   const [moMenu, setMoMenu] = useState(false);
   const khoiSanPham = useRef(null);
+  // Menu San pham sinh tu nhom dang ban. Dang tai thi danh sach rong — nam trong menu xo
+  // nen khong lam xo bo cuc.
+  const { nhom } = dungNhom();
+  const SAN_PHAM = nhom.map((n) => ({ ten: n.name, duong: `/vps/${n.code}` }));
 
   // Bam ra ngoai thi dong menu San pham
   useEffect(() => {
@@ -48,7 +55,7 @@ export default function Header() {
     return () => document.removeEventListener('mousedown', bamNgoai);
   }, []);
 
-  if (TRANG_KHONG_KHUNG.includes(duong)) return null;
+  if (anKhung(duong)) return null;
 
   const oSanPham = SAN_PHAM.some((s) => s.duong === duong);
 
