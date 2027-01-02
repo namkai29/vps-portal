@@ -87,7 +87,7 @@ là cookie `httpOnly`; giai đoạn 1 chọn `localStorage` cho gọn, ghi lại
 | Làm mới token, đăng xuất thu hồi phiên, đổi mật khẩu | Xong |
 | Giới hạn lượt gọi đường đăng nhập | Xong |
 | Trang `/dang-nhap` nối API thật (khung tạm) | Xong |
-| Danh mục gói/vùng/hệ điều hành, bảng giá | Có dữ liệu thử (`npm run seed`); API và màn quản trị chưa làm |
+| Danh mục: nhóm sản phẩm, gói, vùng, hệ điều hành | Xong — API công khai + quản trị, màn `/admin/danh-muc` (xem mục *Nhóm sản phẩm và cấu hình gói*) |
 | Đặt hàng, hoá đơn, ví, nạp tiền VietQR | Chưa làm |
 | Lớp Proxmox và cấp phát máy ảo thật | Chưa làm |
 | Giao diện mặt tiền, khu khách, khu quản trị | Chưa làm (chờ giao diện mẫu) |
@@ -285,6 +285,62 @@ khẩu hiện chữ đỏ, gõ sai 11 lần hiện đúng câu "đợi N giây",
   HTTP trần.
 - **Mật khẩu tài khoản thử** (`MatKhauThu@123`) nằm trong `db/seed-dev.js` là **cố ý** — tệp
   chỉ dùng khi phát triển, bản triển khai thật không chạy `npm run seed`.
+
+## Nhóm sản phẩm và cấu hình gói
+
+Gói không còn phân nhóm bằng cột `ENUM` viết cứng: nhóm là bảng **`plan_groups`** thật
+(migration `004_plan_groups.sql`), quản trị thêm / sửa / bật tắt / xoá ngay trong `/admin`.
+
+| Cột `plan_groups` | Ý nghĩa |
+|---|---|
+| `code` (UNIQUE, `^[a-z0-9-]{2,30}$`) | mã nhóm, đồng thời là đường dẫn `/vps/<code>` |
+| `name` | tên hiển thị trên menu, trang chủ, thẻ gói |
+| `mo_ta`, `bo_xu_ly`, `luu_tru`, `do_tin_cay` | chữ quảng cáo của trang sản phẩm (trước đây viết cứng trong mã) |
+| `sort_order`, `is_active` | thứ tự trên menu / trang chủ, và bật tắt cả nhóm |
+
+`plans.group_id` là khoá ngoại `NOT NULL` trỏ vào `plan_groups`; cột `product_line` đã bỏ.
+
+**Mặt tiền chạy theo CSDL.** Một đường động `/vps/[ma]` thay hai thư mục `vps-global/`,
+`vps-storage/`. Mã lạ hoặc nhóm đang tắt trả **HTTP 404 thật** (trang dựng phía máy chủ rồi
+gọi `notFound()`). Hai đường cũ chuyển hướng **308** sang `/vps/global`, `/vps/storage`. Menu
+Sản phẩm, chân trang, thanh lọc và thẻ nhóm ở trang chủ đều sinh từ `GET /api/catalog/groups`.
+
+**Lọc hai lớp.** Gói hiện cho khách khi gói `is_active = 1` **và** nhóm chứa nó cũng đang bật
+— y luật hệ điều hành / vùng. Tắt một nhóm là mọi gói của nhóm biến khỏi trang chủ, bảng giá
+và khối "Tiêu biểu", không phải tắt từng gói.
+
+**Luật xoá.** Xoá thật khi chưa ai dùng; vướng thì `409` kèm câu tiếng Việt, không để lỗi khoá
+ngoại nổi lên thành `500`:
+
+- gói: đếm `order_items.plan_id` và `vms.plan_id` → *"Gói này đã có N đơn hàng và M máy chủ,
+  không xoá được — hãy tắt bán"* (vế bằng 0 thì bỏ);
+- nhóm: đếm `plans.group_id` → *"Nhóm còn N gói, hãy chuyển các gói sang nhóm khác trước"*.
+
+Luật cũ giữ nguyên: giá năm không thấp hơn giá tháng; không tắt được gói / vùng / **nhóm**
+cuối cùng đang bật. Cấu hình máy kiểm khoảng: vCPU 1–64, RAM 512–262144 MB, đĩa 10–8192 GB.
+
+| Đường | Việc |
+|---|---|
+| `GET /api/catalog/groups` | nhóm đang bán, sắp theo `sort_order` |
+| `GET /api/catalog/plans?group=<mã>` | gói đang bán của nhóm (thay `?line=` cũ); mã sai định dạng → `400` |
+| `GET /api/admin/catalog` 🔒 | `{ groups, regions, plans, os }` đủ trường |
+| `POST /api/admin/groups` · `PATCH /api/admin/groups/:id` 🔒 | thêm / sửa nhóm (`409` mã trùng) |
+| `PATCH /api/admin/groups/:id/active` · `…/thu-tu` 🔒 | bật tắt · đổi chỗ với nhóm liền kề (`huong: len\|xuong`) |
+| `DELETE /api/admin/groups/:id` 🔒 | xoá nhóm (`409` nếu còn gói) |
+| `POST /api/admin/plans` · `PATCH /api/admin/plans/:id` 🔒 | thêm gói · sửa đủ cột (mã, nhóm, vCPU, RAM, đĩa, băng thông, giá, tiêu biểu) |
+| `DELETE /api/admin/plans/:id` 🔒 | xoá gói (`409` nếu đã có đơn / máy) |
+
+🔒 ở bảng này = admin (`authMw + roleMw('admin')`); khách gọi thẳng nhận `403`.
+
+**Màn quản trị** `/admin/danh-muc` chia ba thẻ `?tab=goi | vung | he-dieu-hanh`. Thẻ Gói là
+bảng lồng nhóm → gói theo mẫu WHMCS (dòng xám là nhóm, có ▲▼ đổi thứ tự); nhóm sửa bằng hộp
+thoại, cấu hình một gói sửa ở trang riêng `/admin/danh-muc/goi/[id]` (thêm mới: `/goi/moi`).
+
+**Nghiệm thu 31/12/2026** bằng Chrome thật trên `https://namahv.io.vn`: **51/51 phép đạt**
+theo bảy nhóm — A vòng đời nhóm 10/10 · B chặn xoá 5/5 · C cấu hình gói ra mặt tiền 4/4 · D lọc
+hai lớp 10/10 · E luật cũ 9/9 · F hồi quy 8/8 · G quyền 4/4. Phép B dùng **dữ liệu dựng tay**
+(một `orders` + một `order_items` chèn thẳng MySQL vì đặt hàng là việc của GĐ3), đo xong đã
+xoá — `orders` về 0. Bộ đo để ngoài kho.
 
 ## Quy ước làm việc
 
